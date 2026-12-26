@@ -2,6 +2,7 @@ import {
   Activity,
   BarChart3,
   Globe,
+  Info,
   LayoutGrid,
   Shield,
   Video,
@@ -15,6 +16,7 @@ interface HeaderProps {
   activeTab: TabId;
   setActiveTab: (t: TabId) => void;
   eventCount: number;
+  onOpenAbout: () => void;
 }
 
 const LANGS: { id: Lang; label: string }[] = [
@@ -29,6 +31,7 @@ export function Header({
   activeTab,
   setActiveTab,
   eventCount,
+  onOpenAbout,
 }: HeaderProps) {
   const navItems: { id: TabId; label: string; icon: typeof Activity }[] = [
     { id: 'live', label: UI.tabs.live[lang], icon: Activity },
@@ -89,22 +92,31 @@ export function Header({
             })}
           </nav>
 
-          {/* Language Switcher */}
-          <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/90 p-1">
-            <Globe className="mx-1 hidden h-3.5 w-3.5 text-slate-400 sm:block" />
-            {LANGS.map((l) => (
-              <button
-                key={l.id}
-                onClick={() => setLang(l.id)}
-                className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-                  lang === l.id
-                    ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                {l.label}
-              </button>
-            ))}
+          {/* Language Switcher & About */}
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/90 p-1">
+              <Globe className="mx-1 hidden h-3.5 w-3.5 text-slate-400 sm:block" />
+              {LANGS.map((l) => (
+                <button
+                  key={l.id}
+                  onClick={() => setLang(l.id)}
+                  className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                    lang === l.id
+                      ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {l.label}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={onOpenAbout}
+              title={UI.owner.buttonLabel[lang]}
+              className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 p-2 text-emerald-400 transition hover:border-emerald-500/40 hover:bg-emerald-500/10"
+            >
+              <Info className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </header>

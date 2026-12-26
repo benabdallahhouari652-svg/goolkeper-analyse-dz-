@@ -347,6 +347,42 @@ export const UI = {
     nowPlaying: { ar: 'يعرض الآن', fr: 'Lecture en cours', en: 'Now Playing' },
     exportPlaylistJson: { ar: 'تصدير قائمة التوقيتات', fr: 'Exporter timestamps', en: 'Export Timestamps' },
   },
+  owner: {
+    buttonLabel: { ar: 'عن التطبيق', fr: 'À propos', en: 'About' },
+    heading: { ar: 'صاحب المشروع', fr: 'Fondateur du projet', en: 'Project Owner' },
+    name: {
+      ar: 'بن عبد الله الهواري',
+      fr: 'Benabdallah Lahouari',
+      en: 'Benabdallah Lahouari',
+    },
+    nameAlt: {
+      ar: 'Benabdallah Lahouari',
+      fr: 'بن عبد الله الهواري',
+      en: 'بن عبد الله الهواري',
+    },
+    role: {
+      ar: 'المربي الرياضي ومدرب حراس المرمى ومحلل الأداء',
+      fr: 'Éducateur sportif, Entraîneur des gardiens & Analyste de performance',
+      en: 'Sports Educator, Goalkeeper Coach & Performance Analyst',
+    },
+    bio: {
+      ar: 'منصة متخصصة لدعم مدربي حراس المرمى ومحللي الأداء في التحليل المباشر، الرسم التكتيكي، متابعة تطور الحراس، وإعداد التقارير الاحترافية.',
+      fr: 'Plateforme dédiée aux entraîneurs de gardiens et analystes pour le tagging live, le dessin tactique, le suivi et les rapports professionnels.',
+      en: 'Dedicated platform for goalkeeper coaches and analysts for live tagging, telestration, player tracking, and professional reporting.',
+    },
+    footerCredit: {
+      ar: 'صاحب المشروع',
+      fr: 'Projet par',
+      en: 'Project by',
+    },
+    preparedBy: {
+      ar: 'إعداد وتحليل',
+      fr: 'Préparé et analysé par',
+      en: 'Prepared & analyzed by',
+    },
+    close: { ar: 'إغلاق', fr: 'Fermer', en: 'Close' },
+    version: 'v1.0.0',
+  },
 } as const;
 
 export function formatTime(seconds: number): string {

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { AboutOwnerModal } from './components/AboutOwnerModal';
 import { Header } from './components/Header';
 import { LiveTaggingView } from './components/LiveTaggingView';
 import { ReportsView } from './components/ReportsView';
 import { TacticalBoardView } from './components/TacticalBoardView';
 import { VideoTelestrationView } from './components/VideoTelestrationView';
+import { UI } from './i18n';
 import type {
   DrawShape,
   Goalkeeper,
@@ -31,6 +33,7 @@ export function App() {
   const [clockSec, setClockSec] = useState(0);
   const [clockRunning, setClockRunning] = useState(false);
   const [half, setHalf] = useState<HalfPeriod>('1H');
+  const [showAbout, setShowAbout] = useState(false);
 
   // Apply language direction dynamically (RTL for Arabic, LTR for French/English)
   useEffect(() => {
@@ -139,6 +142,7 @@ export function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         eventCount={events.length}
+        onOpenAbout={() => setShowAbout(true)}
       />
 
       <main className="mx-auto max-w-7xl px-4 py-5">
@@ -212,6 +216,26 @@ export function App() {
           />
         )}
       </main>
+
+      {/* Owner / Project Credit Footer (also shown in printed PDF reports) */}
+      <footer className="mx-auto mt-6 max-w-7xl border-t border-slate-800/80 px-4 pt-4 text-center text-[11px] text-slate-400 print-text-muted">
+        <p className="font-semibold text-slate-300 print-text-dark">
+          {UI.owner.preparedBy[lang]}:{' '}
+          <button
+            onClick={() => setShowAbout(true)}
+            className="cursor-pointer font-bold text-emerald-400 hover:underline print-text-dark"
+          >
+            {UI.owner.name[lang]} ({UI.owner.nameAlt[lang]})
+          </button>
+        </p>
+        <p className="mt-0.5 text-[10px] text-slate-500 print-text-muted">
+          {UI.owner.role[lang]} • © 2026 {UI.appName}
+        </p>
+      </footer>
+
+      {showAbout && (
+        <AboutOwnerModal lang={lang} onClose={() => setShowAbout(false)} />
+      )}
     </div>
   );
 }

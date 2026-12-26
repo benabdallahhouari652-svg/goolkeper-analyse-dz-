@@ -197,7 +197,7 @@ export function VideoTelestrationView({
     ctx.fillStyle = '#10b981';
     ctx.font = 'bold 12px Inter, Cairo, sans-serif';
     ctx.fillText(
-      `GOOLKEPER ANALYSE DZ • CLIP ${idx + 1}/${total} • ${formatTime(ev.timestamp)}`,
+      `GOOLKEPER ANALYSE DZ • ${UI.owner.nameAlt[lang]} • ${idx + 1}/${total} • ${formatTime(ev.timestamp)}`,
       30,
       h - 46
     );
@@ -567,10 +567,14 @@ export function VideoTelestrationView({
     }
     shapes.forEach((s) => renderShape(ctx, s, out.width, out.height));
 
-    // Subtle brand watermark
-    ctx.font = 'bold 13px Inter, sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    ctx.fillText(`Goolkeper Analyse DZ • ${formatTime(videoTime)}`, 14, out.height - 14);
+    // Subtle brand & owner watermark
+    ctx.font = 'bold 13px Inter, Cairo, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.fillText(
+      `Goolkeper Analyse DZ • ${UI.owner.name[lang]} • ${formatTime(videoTime)}`,
+      14,
+      out.height - 14
+    );
 
     const a = document.createElement('a');
     a.href = out.toDataURL('image/png');
