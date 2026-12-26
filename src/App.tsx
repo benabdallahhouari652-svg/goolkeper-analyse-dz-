@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AboutOwnerModal, AlgeriaFlag } from './components/AboutOwnerModal';
+import { GkLabView } from './components/GkLabView';
 import { Header } from './components/Header';
 import { LiveTaggingView } from './components/LiveTaggingView';
 import { ReportsView } from './components/ReportsView';
@@ -7,15 +8,18 @@ import { TacticalBoardView } from './components/TacticalBoardView';
 import { VideoTelestrationView } from './components/VideoTelestrationView';
 import { UI } from './i18n';
 import type {
+  DistributionEntry,
   DrawShape,
   Goalkeeper,
   HalfPeriod,
   Lang,
   MatchEvent,
   MatchInfo,
+  PenaltyRecord,
   SavedDrill,
   SavedMatch,
   TabId,
+  TrainingSession,
 } from './types';
 import { createDemoEvents, storage } from './utils/storage';
 
@@ -28,6 +32,11 @@ export function App() {
   const [events, setEvents] = useState<MatchEvent[]>(() => storage.loadEvents());
   const [drills, setDrills] = useState<SavedDrill[]>(() => storage.loadDrills());
   const [archive, setArchive] = useState<SavedMatch[]>(() => storage.loadArchive());
+  const [penalties, setPenalties] = useState<PenaltyRecord[]>(() => storage.loadPenalties());
+  const [distribution, setDistribution] = useState<DistributionEntry[]>(() =>
+    storage.loadDistribution()
+  );
+  const [trainings, setTrainings] = useState<TrainingSession[]>(() => storage.loadTrainings());
 
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [clockSec, setClockSec] = useState(0);
@@ -48,6 +57,9 @@ export function App() {
   useEffect(() => storage.saveEvents(events), [events]);
   useEffect(() => storage.saveDrills(drills), [drills]);
   useEffect(() => storage.saveArchive(archive), [archive]);
+  useEffect(() => storage.savePenalties(penalties), [penalties]);
+  useEffect(() => storage.saveDistribution(distribution), [distribution]);
+  useEffect(() => storage.saveTrainings(trainings), [trainings]);
 
   // Live match timer
   useEffect(() => {
@@ -180,6 +192,10 @@ export function App() {
             setPreRollSec={(sec) => setMatch((m) => ({ ...m, preRollSec: sec }))}
             postRollSec={match.postRollSec}
             setPostRollSec={(sec) => setMatch((m) => ({ ...m, postRollSec: sec }))}
+            videoSyncOffsetSec={match.videoSyncOffsetSec ?? 0}
+            setVideoSyncOffsetSec={(sec) =>
+              setMatch((m) => ({ ...m, videoSyncOffsetSec: sec }))
+            }
             onSaveDrawingsToEvent={handleSaveDrawingsToEvent}
             onQuickTagAtTime={handleQuickTagAtTime}
           />
@@ -191,6 +207,34 @@ export function App() {
             drills={drills}
             onSaveDrill={handleSaveDrill}
             onDeleteDrill={handleDeleteDrill}
+          />
+        )}
+
+        {activeTab === 'lab' && (
+          <GkLabView
+            lang={lang}
+            goalkeepers={goalkeepers}
+            activeGkId={activeGkId}
+            drills={drills}
+            penalties={penalties}
+            onAddPenalty={(p) =>
+              setPenalties((prev) => [{ ...p, id: `pen-${Date.now()}`, createdAt: Date.now() }, ...prev])
+            }
+            onDeletePenalty={(id) =>
+              setPenalties((prev) => prev.filter((p) => p.id !== id))
+            }
+            distribution={distribution}
+            onAddDistribution={(d) =>
+              setDistribution((prev) => [...prev, { ...d, id: `dist-${Date.now()}`, createdAt: Date.now() }])
+            }
+            onClearDistribution={() => setDistribution([])}
+            trainings={trainings}
+            onAddTraining={(t) =>
+              setTrainings((prev) => [{ ...t, id: `tr-${Date.now()}`, createdAt: Date.now() }, ...prev])
+            }
+            onDeleteTraining={(id) =>
+              setTrainings((prev) => prev.filter((t) => t.id !== id))
+            }
           />
         )}
 

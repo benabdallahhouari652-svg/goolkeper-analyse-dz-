@@ -1,6 +1,6 @@
 export type Lang = 'ar' | 'fr' | 'en';
 
-export type TabId = 'live' | 'video' | 'board' | 'reports';
+export type TabId = 'live' | 'video' | 'board' | 'lab' | 'reports';
 
 export type EventCategory =
   | 'shot_stopping'
@@ -62,6 +62,7 @@ export interface MatchInfo {
   competition: string;
   preRollSec: number;
   postRollSec: number;
+  videoSyncOffsetSec: number; // video_time = event_time + videoSyncOffsetSec
   notes: string;
 }
 
@@ -92,4 +93,44 @@ export interface SavedMatch {
   events: MatchEvent[];
   savedAt: number;
 }
+
+// Penalty Scouting Bank
+export interface PenaltyRecord {
+  id: string;
+  playerName: string;
+  team: string;
+  foot: 'right' | 'left';
+  zone: GoalZone;
+  gkDiveSide: 'left' | 'center' | 'right';
+  outcome: 'goal' | 'saved' | 'missed';
+  runUp: 'straight' | 'stutter' | 'angled';
+  note?: string;
+  createdAt: number;
+}
+
+// Distribution Pitch Map
+export interface DistributionEntry {
+  id: string;
+  goalkeeperId: string;
+  method: 'foot_short' | 'foot_long' | 'throw' | 'drop_kick';
+  success: boolean;
+  start: Point; // normalized 0..1 on horizontal pitch (left goal -> right)
+  end: Point;
+  createdAt: number;
+}
+
+// GK Training Session Planner
+export interface TrainingSession {
+  id: string;
+  title: string;
+  date: string;
+  durationMin: number;
+  objective: 'shot_stopping' | 'crosses' | 'distribution' | 'sweeping' | 'physical';
+  load: 'low' | 'medium' | 'high';
+  linkedDrillIds: string[];
+  attendeeIds: string[];
+  notes: string;
+  createdAt: number;
+}
+
 

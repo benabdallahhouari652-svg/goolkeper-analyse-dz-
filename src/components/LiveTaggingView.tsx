@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   MinusCircle,
@@ -114,6 +114,26 @@ export function LiveTaggingView({
     setToast(`${UI.live.taggedToast[lang]} • ${formatTime(clockSec)}`);
     window.setTimeout(() => setToast(null), 2000);
   };
+
+  // Keyboard shortcuts: 1-6 quick tag current category actions, Space toggle clock
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        onToggleClock();
+        return;
+      }
+      const num = Number(e.key);
+      if (num >= 1 && num <= 6 && visibleActions[num - 1]) {
+        const act = visibleActions[num - 1];
+        handleTag(act.key, act.defaultRating, act.category);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const handleSaveGk = () => {
     if (!newGkName.trim()) return;

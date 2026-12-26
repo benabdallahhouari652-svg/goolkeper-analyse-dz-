@@ -203,6 +203,7 @@ export const UI = {
     live: { ar: 'الوسم المباشر', fr: 'Tagging Live', en: 'Live Tagging' },
     video: { ar: 'الفيديو والرسم', fr: 'Vidéo & Dessin', en: 'Video & Draw' },
     board: { ar: 'السبورة التكتيكية', fr: 'Tableau Tactique', en: 'Tactical Board' },
+    lab: { ar: 'مختبر الحارس', fr: 'Labo Gardien', en: 'GK Lab' },
     reports: { ar: 'التقارير', fr: 'Rapports', en: 'Reports' },
   },
   live: {
@@ -388,7 +389,22 @@ export const UI = {
     whatsappDisplay: '+213 662 75 20 87',
     whatsappUrl: 'https://wa.me/213662752087',
     close: { ar: 'إغلاق', fr: 'Fermer', en: 'Close' },
-    version: 'v1.0.0',
+    version: 'v2.0.0',
+  },
+  lab: {
+    penalties: { ar: 'بنك ركلات الجزاء', fr: 'Banque Penalties', en: 'Penalty Bank' },
+    distribution: { ar: 'خريطة التوزيع', fr: 'Carte de relance', en: 'Distribution Map' },
+    training: { ar: 'مخطط الحصص التدريبية', fr: 'Planification séances', en: 'Training Planner' },
+  },
+  sync: {
+    kickoffSync: { ar: 'مزامنة صفارة البداية', fr: 'Sync coup d\'envoi', en: 'Kick-off Sync' },
+    offsetLabel: { ar: 'فارق الفيديو (ث)', fr: 'Décalage (s)', en: 'Offset (s)' },
+    shortcutsHint: {
+      ar: 'اختصارات: Space تشغيل/إيقاف • ←/→ تقديم/تأخير • 1–6 وسم سريع',
+      fr: 'Raccourcis : Espace Lecture/Pause • ←/→ Avancer/Reculer • 1–6 Tag rapide',
+      en: 'Shortcuts: Space Play/Pause • ←/→ Step • 1–6 Quick Tag',
+    },
+    syncedToast: { ar: 'تمت مزامنة الفيديو مع صفارة البداية', fr: 'Vidéo synchronisée', en: 'Video synced to kick-off' },
   },
 } as const;
 

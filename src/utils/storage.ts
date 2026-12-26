@@ -1,4 +1,14 @@
-import type { Goalkeeper, Lang, MatchEvent, MatchInfo, SavedDrill, SavedMatch } from '../types';
+import type {
+  DistributionEntry,
+  Goalkeeper,
+  Lang,
+  MatchEvent,
+  MatchInfo,
+  PenaltyRecord,
+  SavedDrill,
+  SavedMatch,
+  TrainingSession,
+} from '../types';
 
 const KEYS = {
   lang: 'gk_dz_lang',
@@ -7,6 +17,9 @@ const KEYS = {
   match: 'gk_dz_match',
   drills: 'gk_dz_drills',
   archive: 'gk_dz_archive',
+  penalties: 'gk_dz_penalties',
+  distribution: 'gk_dz_distribution',
+  trainings: 'gk_dz_trainings',
 };
 
 export const DEFAULT_GKS: Goalkeeper[] = [
@@ -21,6 +34,7 @@ export const DEFAULT_MATCH: MatchInfo = {
   competition: 'Ligue 1 / Training',
   preRollSec: 4,
   postRollSec: 4,
+  videoSyncOffsetSec: 0,
   notes: '',
 };
 
@@ -172,7 +186,10 @@ export const storage = {
   saveLang: (v: Lang) => saveJSON(KEYS.lang, v),
   loadGks: (): Goalkeeper[] => loadJSON<Goalkeeper[]>(KEYS.gks, DEFAULT_GKS),
   saveGks: (v: Goalkeeper[]) => saveJSON(KEYS.gks, v),
-  loadMatch: (): MatchInfo => loadJSON<MatchInfo>(KEYS.match, DEFAULT_MATCH),
+  loadMatch: (): MatchInfo => ({
+    ...DEFAULT_MATCH,
+    ...loadJSON<Partial<MatchInfo>>(KEYS.match, DEFAULT_MATCH),
+  }),
   saveMatch: (v: MatchInfo) => saveJSON(KEYS.match, v),
   loadEvents: (): MatchEvent[] => {
     const existing = loadJSON<MatchEvent[] | null>(KEYS.events, null);
@@ -190,7 +207,64 @@ export const storage = {
     return createDemoArchive();
   },
   saveArchive: (v: SavedMatch[]) => saveJSON(KEYS.archive, v),
+  loadPenalties: (): PenaltyRecord[] => {
+    const existing = loadJSON<PenaltyRecord[] | null>(KEYS.penalties, null);
+    if (existing !== null) return existing;
+    return createDemoPenalties();
+  },
+  savePenalties: (v: PenaltyRecord[]) => saveJSON(KEYS.penalties, v),
+  loadDistribution: (): DistributionEntry[] => {
+    const existing = loadJSON<DistributionEntry[] | null>(KEYS.distribution, null);
+    if (existing !== null) return existing;
+    return createDemoDistribution();
+  },
+  saveDistribution: (v: DistributionEntry[]) => saveJSON(KEYS.distribution, v),
+  loadTrainings: (): TrainingSession[] => {
+    const existing = loadJSON<TrainingSession[] | null>(KEYS.trainings, null);
+    if (existing !== null) return existing;
+    return createDemoTrainings();
+  },
+  saveTrainings: (v: TrainingSession[]) => saveJSON(KEYS.trainings, v),
 };
+
+export function createDemoPenalties(): PenaltyRecord[] {
+  const now = Date.now();
+  return [
+    { id: 'pen-1', playerName: 'مهاجم #9 (الخصم)', team: 'FC Atlas', foot: 'right', zone: 7, gkDiveSide: 'left', outcome: 'goal', runUp: 'stutter', note: 'يفضل الزاوية الأرضية اليسرى للحارس', createdAt: now - 300000 },
+    { id: 'pen-2', playerName: 'مهاجم #9 (الخصم)', team: 'FC Atlas', foot: 'right', zone: 7, gkDiveSide: 'right', outcome: 'goal', runUp: 'angled', note: 'نفس الزاوية عند الضغط', createdAt: now - 250000 },
+    { id: 'pen-3', playerName: 'جناح #11', team: 'ES Setif', foot: 'left', zone: 3, gkDiveSide: 'right', outcome: 'saved', runUp: 'straight', note: 'تصدي ممتاز في الزاوية العليا', createdAt: now - 200000 },
+    { id: 'pen-4', playerName: 'وسط #8', team: 'MC Alger', foot: 'right', zone: 5, gkDiveSide: 'center', outcome: 'saved', runUp: 'stutter', note: 'انتظر في الوسط حتى آخر لحظة', createdAt: now - 150000 },
+  ];
+}
+
+export function createDemoDistribution(): DistributionEntry[] {
+  const now = Date.now();
+  return [
+    { id: 'dist-1', goalkeeperId: 'gk-1', method: 'foot_short', success: true, start: { x: 0.08, y: 0.5 }, end: { x: 0.24, y: 0.24 }, createdAt: now - 500000 },
+    { id: 'dist-2', goalkeeperId: 'gk-1', method: 'foot_short', success: true, start: { x: 0.08, y: 0.5 }, end: { x: 0.25, y: 0.74 }, createdAt: now - 450000 },
+    { id: 'dist-3', goalkeeperId: 'gk-1', method: 'foot_long', success: true, start: { x: 0.1, y: 0.48 }, end: { x: 0.64, y: 0.2 }, createdAt: now - 400000 },
+    { id: 'dist-4', goalkeeperId: 'gk-1', method: 'foot_long', success: false, start: { x: 0.1, y: 0.52 }, end: { x: 0.72, y: 0.82 }, createdAt: now - 350000 },
+    { id: 'dist-5', goalkeeperId: 'gk-1', method: 'throw', success: true, start: { x: 0.12, y: 0.5 }, end: { x: 0.38, y: 0.18 }, createdAt: now - 300000 },
+  ];
+}
+
+export function createDemoTrainings(): TrainingSession[] {
+  const now = Date.now();
+  return [
+    {
+      id: 'tr-1',
+      title: 'حصة رد الفعل والانفرادات 1v1',
+      date: new Date().toISOString().slice(0, 10),
+      durationMin: 75,
+      objective: 'shot_stopping',
+      load: 'high',
+      linkedDrillIds: [],
+      attendeeIds: ['gk-1', 'gk-2'],
+      notes: 'التركيز على تضييق زاوية التسديد والخروج السريع بالخطوة الأولى.',
+      createdAt: now - 200000,
+    },
+  ];
+}
 
 export function createDemoArchive(): SavedMatch[] {
   const now = Date.now();
@@ -204,6 +278,7 @@ export function createDemoArchive(): SavedMatch[] {
         competition: 'Ligue 1 Mobilis',
         preRollSec: 4,
         postRollSec: 4,
+        videoSyncOffsetSec: 0,
         notes: 'أداء ممتاز في العرضيات والتصديات القريبة',
       },
       events: [
@@ -224,6 +299,7 @@ export function createDemoArchive(): SavedMatch[] {
         competition: 'Ligue 1 Mobilis',
         preRollSec: 4,
         postRollSec: 4,
+        videoSyncOffsetSec: 0,
         notes: 'حضور قوي لأمين بوزيد في اللعب بالقدم',
       },
       events: [

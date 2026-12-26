@@ -33,6 +33,8 @@ interface VideoTelestrationViewProps {
   setPreRollSec: (sec: number) => void;
   postRollSec: number;
   setPostRollSec: (sec: number) => void;
+  videoSyncOffsetSec: number;
+  setVideoSyncOffsetSec: (sec: number) => void;
   onSaveDrawingsToEvent: (eventId: string, drawings: DrawShape[]) => void;
   onQuickTagAtTime: (timeSec: number, drawings: DrawShape[]) => void;
 }
@@ -49,6 +51,8 @@ export function VideoTelestrationView({
   setPreRollSec,
   postRollSec,
   setPostRollSec,
+  videoSyncOffsetSec,
+  setVideoSyncOffsetSec,
   onSaveDrawingsToEvent,
   onQuickTagAtTime,
 }: VideoTelestrationViewProps) {
@@ -313,7 +317,7 @@ export function VideoTelestrationView({
       setRedoStack([]);
       setConePoints([]);
       if (videoRef.current && videoUrl) {
-        const target = Math.max(0, selectedEvent.timestamp - preRollSec);
+        const target = Math.max(0, selectedEvent.timestamp + videoSyncOffsetSec - preRollSec);
         videoRef.current.currentTime = target;
         setVideoTime(target);
       }
@@ -582,6 +586,33 @@ export function VideoTelestrationView({
     a.click();
   };
 
+  // Video keyboard shortcuts (Space: play/pause, Left/Right: -/+2s)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (!videoUrl) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        seekBy(-2);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        seekBy(2);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const handleKickoffSync = () => {
+    setVideoSyncOffsetSec(Math.round(videoTime));
+    setToast(`${UI.sync.syncedToast[lang]} (+${Math.round(videoTime)}s)`);
+    window.setTimeout(() => setToast(null), 2200);
+  };
+
   const tools: { id: DrawTool; label: string; icon: typeof Pencil }[] = [
     { id: 'cone', label: UI.video.tools.cone[lang], icon: Triangle },
     { id: 'arrow', label: UI.video.tools.arrow[lang], icon: ArrowRight },
@@ -617,15 +648,23 @@ export function VideoTelestrationView({
             {UI.video.uploadVideo[lang]}
           </button>
           {videoUrl && (
-            <button
-              onClick={() => {
-                URL.revokeObjectURL(videoUrl);
-                setVideoUrl(null);
-              }}
-              className="cursor-pointer rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
-            >
-              {UI.video.switchVirtual[lang]}
-            </button>
+            <>
+              <button
+                onClick={handleKickoffSync}
+                className="cursor-pointer rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/25"
+              >
+                {UI.sync.kickoffSync[lang]} ({videoSyncOffsetSec}s)
+              </button>
+              <button
+                onClick={() => {
+                  URL.revokeObjectURL(videoUrl);
+                  setVideoUrl(null);
+                }}
+                className="cursor-pointer rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+              >
+                {UI.video.switchVirtual[lang]}
+              </button>
+            </>
           )}
         </div>
 

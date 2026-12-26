@@ -1,6 +1,7 @@
 import {
   Activity,
   BarChart3,
+  FlaskConical,
   Globe,
   Info,
   LayoutGrid,
@@ -37,6 +38,7 @@ export function Header({
     { id: 'live', label: UI.tabs.live[lang], icon: Activity },
     { id: 'video', label: UI.tabs.video[lang], icon: Video },
     { id: 'board', label: UI.tabs.board[lang], icon: LayoutGrid },
+    { id: 'lab', label: UI.tabs.lab[lang], icon: FlaskConical },
     { id: 'reports', label: UI.tabs.reports[lang], icon: BarChart3 },
   ];
 
@@ -123,7 +125,7 @@ export function Header({
 
       {/* Mobile Bottom Navigation */}
       <nav className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-[#0b1120]/95 px-2 py-2 backdrop-blur-md md:hidden">
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-5 gap-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
