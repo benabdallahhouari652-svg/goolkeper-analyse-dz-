@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AboutOwnerModal } from './components/AboutOwnerModal';
+import { AboutOwnerModal, AlgeriaFlag } from './components/AboutOwnerModal';
 import { Header } from './components/Header';
 import { LiveTaggingView } from './components/LiveTaggingView';
 import { ReportsView } from './components/ReportsView';
@@ -219,17 +219,30 @@ export function App() {
 
       {/* Owner / Project Credit Footer (also shown in printed PDF reports) */}
       <footer className="mx-auto mt-6 max-w-7xl border-t border-slate-800/80 px-4 pt-4 text-center text-[11px] text-slate-400 print-text-muted">
-        <p className="font-semibold text-slate-300 print-text-dark">
-          {UI.owner.preparedBy[lang]}:{' '}
+        <p className="flex flex-wrap items-center justify-center gap-1.5 font-semibold text-slate-300 print-text-dark">
+          <span>{UI.owner.preparedBy[lang]}:</span>
           <button
             onClick={() => setShowAbout(true)}
-            className="cursor-pointer font-bold text-emerald-400 hover:underline print-text-dark"
+            className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-emerald-400 hover:underline print-text-dark"
           >
-            {UI.owner.name[lang]} ({UI.owner.nameAlt[lang]})
+            <AlgeriaFlag className="h-3.5 w-5" />
+            <span>
+              {UI.owner.name[lang]} ({UI.owner.nameAlt[lang]})
+            </span>
           </button>
         </p>
         <p className="mt-0.5 text-[10px] text-slate-500 print-text-muted">
-          {UI.owner.role[lang]} • © 2026 {UI.appName}
+          {UI.owner.role[lang]} • WhatsApp:{' '}
+          <a
+            href={UI.owner.whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            dir="ltr"
+            className="font-mono font-bold text-emerald-400 hover:underline print-text-dark"
+          >
+            {UI.owner.whatsappDisplay}
+          </a>{' '}
+          • © 2026 {UI.appName}
         </p>
       </footer>
 

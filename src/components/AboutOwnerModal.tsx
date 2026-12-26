@@ -1,6 +1,25 @@
-import { Award, Shield, X } from 'lucide-react';
+import { Award, MessageCircle, Shield, X } from 'lucide-react';
 import { UI } from '../i18n';
 import type { Lang } from '../types';
+
+export function AlgeriaFlag({ className = 'h-4 w-6' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 30 20"
+      className={`inline-block shrink-0 rounded-[3px] shadow-sm ring-1 ring-white/20 ${className}`}
+      aria-label="Algeria"
+    >
+      <rect width="15" height="20" x="0" y="0" fill="#006233" />
+      <rect width="15" height="20" x="15" y="0" fill="#ffffff" />
+      <circle cx="15" cy="10" r="5" fill="#d21034" />
+      <circle cx="16.3" cy="10" r="4" fill="#ffffff" />
+      <polygon
+        fill="#d21034"
+        points="15.8,7.6 16.4,9.3 18.2,9.3 16.7,10.3 17.3,12 15.8,11 14.3,12 14.9,10.3 13.4,9.3 15.2,9.3"
+      />
+    </svg>
+  );
+}
 
 interface AboutOwnerModalProps {
   lang: Lang;
@@ -28,12 +47,13 @@ export function AboutOwnerModal({ lang, onClose }: AboutOwnerModalProps) {
           </button>
 
           <div className="flex items-center gap-3.5">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 shadow-lg shadow-emerald-950/60">
-              <Shield className="h-7 w-7 text-white" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 shadow-lg shadow-emerald-950/60">
+              <Shield className="h-6 w-6 text-white" />
             </div>
             <div>
-              <h2 className="text-lg font-extrabold tracking-tight text-white">
-                {UI.appName}
+              <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-white">
+                <span>{UI.appName}</span>
+                <AlgeriaFlag className="h-4 w-6" />
               </h2>
               <p className="text-xs font-semibold text-emerald-400">
                 {UI.subtitle[lang]} • {UI.owner.version}
@@ -45,20 +65,52 @@ export function AboutOwnerModal({ lang, onClose }: AboutOwnerModalProps) {
         {/* Owner Card */}
         <div className="space-y-4 px-6 pb-6 pt-2">
           <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
-            <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-              <Award className="h-4 w-4" />
-              <span>{UI.owner.heading[lang]}</span>
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                <Award className="h-4 w-4" />
+                <span>{UI.owner.heading[lang]}</span>
+              </div>
+              <AlgeriaFlag className="h-4 w-6" />
             </div>
 
-            <p className="text-base font-extrabold text-white">
-              {UI.owner.name[lang]}
-            </p>
-            <p className="text-xs font-semibold text-slate-400">
-              {UI.owner.nameAlt[lang]}
-            </p>
-            <p className="mt-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs font-bold leading-relaxed text-emerald-200">
+            <div className="flex items-center gap-3.5">
+              <div className="relative shrink-0">
+                <img
+                  src="/owner.jpg"
+                  alt={UI.owner.name[lang]}
+                  className="h-20 w-20 rounded-2xl border-2 border-emerald-500/60 object-cover object-top shadow-lg"
+                />
+                <span className="absolute -bottom-1 -end-1 rounded bg-slate-950 p-0.5 shadow">
+                  <AlgeriaFlag className="h-3.5 w-5" />
+                </span>
+              </div>
+              <div>
+                <p className="flex items-center gap-1.5 text-base font-extrabold text-white">
+                  <span>{UI.owner.name[lang]}</span>
+                </p>
+                <p className="text-xs font-semibold text-slate-400">
+                  {UI.owner.nameAlt[lang]}
+                </p>
+              </div>
+            </div>
+
+            <p className="mt-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs font-bold leading-relaxed text-emerald-200">
               {UI.owner.role[lang]}
             </p>
+
+            {/* WhatsApp Direct Contact */}
+            <a
+              href={UI.owner.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-slate-950 shadow-md shadow-emerald-950/40 transition hover:bg-emerald-400"
+            >
+              <MessageCircle className="h-4 w-4" />
+              <span>{UI.owner.whatsappLabel[lang]}</span>
+              <span dir="ltr" className="font-mono font-bold">
+                ({UI.owner.whatsappDisplay})
+              </span>
+            </a>
           </div>
 
           <p className="text-xs leading-relaxed text-slate-300">
@@ -66,10 +118,12 @@ export function AboutOwnerModal({ lang, onClose }: AboutOwnerModalProps) {
           </p>
 
           <div className="flex items-center justify-between border-t border-slate-800 pt-4 text-[11px] text-slate-400">
-            <span>© 2026 {UI.appName}</span>
+            <span className="flex items-center gap-1.5">
+              © 2026 {UI.appName} <AlgeriaFlag className="h-3 w-4.5" />
+            </span>
             <button
               onClick={onClose}
-              className="cursor-pointer rounded-xl bg-emerald-500 px-4 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+              className="cursor-pointer rounded-xl bg-slate-800 px-4 py-1.5 text-xs font-bold text-slate-200 transition hover:bg-slate-700"
             >
               {UI.owner.close[lang]}
             </button>

@@ -380,6 +380,13 @@ export const UI = {
       fr: 'Préparé et analysé par',
       en: 'Prepared & analyzed by',
     },
+    whatsappLabel: {
+      ar: 'تواصل عبر واتساب',
+      fr: 'Contacter via WhatsApp',
+      en: 'Contact on WhatsApp',
+    },
+    whatsappDisplay: '+213 662 75 20 87',
+    whatsappUrl: 'https://wa.me/213662752087',
     close: { ar: 'إغلاق', fr: 'Fermer', en: 'Close' },
     version: 'v1.0.0',
   },
