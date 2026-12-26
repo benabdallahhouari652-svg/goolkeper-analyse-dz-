@@ -1,0 +1,219 @@
+import { useEffect, useState } from 'react';
+import { Header } from './components/Header';
+import { LiveTaggingView } from './components/LiveTaggingView';
+import { ReportsView } from './components/ReportsView';
+import { TacticalBoardView } from './components/TacticalBoardView';
+import { VideoTelestrationView } from './components/VideoTelestrationView';
+import type {
+  DrawShape,
+  Goalkeeper,
+  HalfPeriod,
+  Lang,
+  MatchEvent,
+  MatchInfo,
+  SavedDrill,
+  SavedMatch,
+  TabId,
+} from './types';
+import { createDemoEvents, storage } from './utils/storage';
+
+export function App() {
+  const [lang, setLang] = useState<Lang>(() => storage.loadLang());
+  const [activeTab, setActiveTab] = useState<TabId>('live');
+  const [goalkeepers, setGoalkeepers] = useState<Goalkeeper[]>(() => storage.loadGks());
+  const [activeGkId, setActiveGkId] = useState<string>(() => storage.loadGks()[0]?.id ?? 'gk-1');
+  const [match, setMatch] = useState<MatchInfo>(() => storage.loadMatch());
+  const [events, setEvents] = useState<MatchEvent[]>(() => storage.loadEvents());
+  const [drills, setDrills] = useState<SavedDrill[]>(() => storage.loadDrills());
+  const [archive, setArchive] = useState<SavedMatch[]>(() => storage.loadArchive());
+
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [clockSec, setClockSec] = useState(0);
+  const [clockRunning, setClockRunning] = useState(false);
+  const [half, setHalf] = useState<HalfPeriod>('1H');
+
+  // Apply language direction dynamically (RTL for Arabic, LTR for French/English)
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    storage.saveLang(lang);
+  }, [lang]);
+
+  // Persist data offline-first
+  useEffect(() => storage.saveGks(goalkeepers), [goalkeepers]);
+  useEffect(() => storage.saveMatch(match), [match]);
+  useEffect(() => storage.saveEvents(events), [events]);
+  useEffect(() => storage.saveDrills(drills), [drills]);
+  useEffect(() => storage.saveArchive(archive), [archive]);
+
+  // Live match timer
+  useEffect(() => {
+    if (!clockRunning) return;
+    const id = window.setInterval(() => {
+      setClockSec((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [clockRunning]);
+
+  const handleAddGk = (gk: Omit<Goalkeeper, 'id'>) => {
+    const newGk: Goalkeeper = { ...gk, id: `gk-${Date.now()}` };
+    setGoalkeepers((prev) => [...prev, newGk]);
+    setActiveGkId(newGk.id);
+  };
+
+  const handleTagEvent = (ev: Omit<MatchEvent, 'id' | 'createdAt'>) => {
+    const created: MatchEvent = {
+      ...ev,
+      id: `ev-${Date.now()}`,
+      createdAt: Date.now(),
+    };
+    setEvents((prev) => [...prev, created]);
+  };
+
+  const handleDeleteEvent = (id: string) => {
+    setEvents((prev) => prev.filter((e) => e.id !== id));
+    if (selectedEventId === id) setSelectedEventId(null);
+  };
+
+  const handleOpenEventInVideo = (ev: MatchEvent) => {
+    setSelectedEventId(ev.id);
+    setActiveTab('video');
+  };
+
+  const handleSaveDrawingsToEvent = (eventId: string, drawings: DrawShape[]) => {
+    setEvents((prev) =>
+      prev.map((e) => (e.id === eventId ? { ...e, drawings } : e))
+    );
+  };
+
+  const handleQuickTagAtTime = (timeSec: number, drawings: DrawShape[]) => {
+    const created: MatchEvent = {
+      id: `ev-${Date.now()}`,
+      timestamp: timeSec,
+      half,
+      goalkeeperId: activeGkId,
+      category: 'shot_stopping',
+      actionKey: 'save_hard',
+      rating: 'positive',
+      drawings,
+      createdAt: Date.now(),
+    };
+    setEvents((prev) => [...prev, created]);
+    setSelectedEventId(created.id);
+  };
+
+  const handleSaveDrill = (drill: SavedDrill) => {
+    setDrills((prev) => [drill, ...prev]);
+  };
+
+  const handleDeleteDrill = (id: string) => {
+    setDrills((prev) => prev.filter((d) => d.id !== id));
+  };
+
+  const handleSaveMatchToArchive = () => {
+    const saved: SavedMatch = {
+      id: `match-${Date.now()}`,
+      info: { ...match },
+      events: [...events],
+      savedAt: Date.now(),
+    };
+    setArchive((prev) => [saved, ...prev]);
+  };
+
+  const handleLoadArchivedMatch = (m: SavedMatch) => {
+    setMatch({ ...m.info });
+    setEvents([...m.events]);
+    setSelectedEventId(null);
+    setActiveTab('live');
+  };
+
+  const handleDeleteArchivedMatch = (id: string) => {
+    setArchive((prev) => prev.filter((m) => m.id !== id));
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0b1120] pb-20 text-slate-100 md:pb-8">
+      <Header
+        lang={lang}
+        setLang={setLang}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        eventCount={events.length}
+      />
+
+      <main className="mx-auto max-w-7xl px-4 py-5">
+        {activeTab === 'live' && (
+          <LiveTaggingView
+            lang={lang}
+            clockSec={clockSec}
+            clockRunning={clockRunning}
+            onToggleClock={() => setClockRunning((r) => !r)}
+            onResetClock={() => {
+              setClockRunning(false);
+              setClockSec(0);
+            }}
+            onAdjustClock={(delta) => setClockSec((s) => Math.max(0, s + delta))}
+            half={half}
+            setHalf={setHalf}
+            goalkeepers={goalkeepers}
+            activeGkId={activeGkId}
+            setActiveGkId={setActiveGkId}
+            onAddGk={handleAddGk}
+            events={events}
+            onTagEvent={handleTagEvent}
+            onDeleteEvent={handleDeleteEvent}
+            onOpenEventInVideo={handleOpenEventInVideo}
+          />
+        )}
+
+        {activeTab === 'video' && (
+          <VideoTelestrationView
+            lang={lang}
+            events={events}
+            selectedEventId={selectedEventId}
+            setSelectedEventId={setSelectedEventId}
+            preRollSec={match.preRollSec}
+            setPreRollSec={(sec) => setMatch((m) => ({ ...m, preRollSec: sec }))}
+            postRollSec={match.postRollSec}
+            setPostRollSec={(sec) => setMatch((m) => ({ ...m, postRollSec: sec }))}
+            onSaveDrawingsToEvent={handleSaveDrawingsToEvent}
+            onQuickTagAtTime={handleQuickTagAtTime}
+          />
+        )}
+
+        {activeTab === 'board' && (
+          <TacticalBoardView
+            lang={lang}
+            drills={drills}
+            onSaveDrill={handleSaveDrill}
+            onDeleteDrill={handleDeleteDrill}
+          />
+        )}
+
+        {activeTab === 'reports' && (
+          <ReportsView
+            lang={lang}
+            match={match}
+            setMatch={setMatch}
+            events={events}
+            goalkeepers={goalkeepers}
+            archive={archive}
+            onSaveMatchToArchive={handleSaveMatchToArchive}
+            onLoadArchivedMatch={handleLoadArchivedMatch}
+            onDeleteArchivedMatch={handleDeleteArchivedMatch}
+            onLoadDemo={() => setEvents(createDemoEvents(activeGkId))}
+            onClearAll={() => {
+              if (window.confirm(lang === 'ar' ? 'هل تريد مسح جميع الأحداث؟' : 'Clear all events?')) {
+                setEvents([]);
+                setSelectedEventId(null);
+              }
+            }}
+            onImportEvents={(imported) => setEvents(imported)}
+          />
+        )}
+      </main>
+    </div>
+  );
+}
+
+export default App;
