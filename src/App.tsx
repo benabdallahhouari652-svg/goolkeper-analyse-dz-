@@ -269,7 +269,7 @@ export function App() {
             onClick={() => setShowAbout(true)}
             className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-emerald-400 hover:underline print-text-dark"
           >
-            <AlgeriaFlag className="h-3.5 w-5" />
+            <AlgeriaFlag className="h-4.5 w-4.5" />
             <span>
               {UI.owner.name[lang]} ({UI.owner.nameAlt[lang]})
             </span>

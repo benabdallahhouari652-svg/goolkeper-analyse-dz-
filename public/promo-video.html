@@ -131,6 +131,9 @@
       const ownerImg = new Image();
       ownerImg.src = '/owner.jpg';
 
+      const flagImg = new Image();
+      flagImg.src = '/algeria-flag.jpg';
+
       const SCENES = [
         {
           id: 'intro',
@@ -287,32 +290,30 @@
       }
 
       function drawAlgeriaFlag(x, y, w, h) {
+        const size = Math.min(w, h);
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        const r = size / 2;
         ctx.save();
         ctx.beginPath();
-        ctx.roundRect(x, y, w, h, 4);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.clip();
-        ctx.fillStyle = '#006233';
-        ctx.fillRect(x, y, w / 2, h);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(x + w / 2, y, w / 2, h);
-        ctx.fillStyle = '#d21034';
-        ctx.beginPath();
-        ctx.arc(x + w / 2, y + h / 2, h * 0.28, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(x + w / 2 + h * 0.07, y + h / 2, h * 0.22, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#d21034';
-        ctx.beginPath();
-        ctx.arc(x + w / 2 + h * 0.09, y + h / 2, h * 0.1, 0, Math.PI * 2);
-        ctx.fill();
+        if (flagImg.complete && flagImg.naturalWidth > 0) {
+          // Zoom slightly so outer checkerboard corners are completely cropped out
+          const drawSize = size * 1.24;
+          ctx.drawImage(flagImg, cx - drawSize / 2, cy - drawSize / 2, drawSize, drawSize);
+        } else {
+          ctx.fillStyle = '#006233';
+          ctx.fillRect(cx - r, cy - r, r, size);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(cx, cy - r, r, size);
+        }
         ctx.restore();
         ctx.save();
-        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.roundRect(x, y, w, h, 4);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
@@ -373,7 +374,7 @@
             ctx.roundRect(vx + 65, vy + 26, 300, 260, 24);
             ctx.stroke();
           }
-          drawAlgeriaFlag(vx + 185, vy + 305, 60, 40);
+          drawAlgeriaFlag(vx + 185, vy + 300, 60, 60);
         } else if (sceneId === 'intro') {
           // Shield emblem + Algeria flag
           ctx.fillStyle = '#10b981';
@@ -388,7 +389,7 @@
           ctx.fillStyle = '#f8fafc';
           ctx.font = 'bold 26px Inter, sans-serif';
           ctx.fillText('ANALYSE DZ', vx + vw / 2, vy + 268);
-          drawAlgeriaFlag(vx + vw / 2 - 36, vy + 295, 72, 46);
+          drawAlgeriaFlag(vx + vw / 2 - 30, vy + 292, 60, 60);
         } else if (sceneId === 'live') {
           // Animated 3x3 goal map
           const gx = vx + 55, gy = vy + 65, gw = 320, gh = 190;
@@ -550,7 +551,7 @@
         ctx.fillStyle = '#10b981';
         ctx.fillRect(0, 66, W, 2);
 
-        drawAlgeriaFlag(36, 19, 44, 28);
+        drawAlgeriaFlag(36, 13, 42, 42);
         ctx.fillStyle = '#f8fafc';
         ctx.font = 'bold 22px Inter, sans-serif';
         ctx.textAlign = 'left';

@@ -2,22 +2,18 @@ import { Award, Film, MessageCircle, Shield, X } from 'lucide-react';
 import { UI } from '../i18n';
 import type { Lang } from '../types';
 
-export function AlgeriaFlag({ className = 'h-4 w-6' }: { className?: string }) {
+export function AlgeriaFlag({ className = 'h-5 w-5' }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 30 20"
-      className={`inline-block shrink-0 rounded-[3px] shadow-sm ring-1 ring-white/20 ${className}`}
+    <span
+      className={`inline-flex shrink-0 overflow-hidden rounded-full shadow-sm ring-1 ring-white/25 ${className}`}
       aria-label="Algeria"
     >
-      <rect width="15" height="20" x="0" y="0" fill="#006233" />
-      <rect width="15" height="20" x="15" y="0" fill="#ffffff" />
-      <circle cx="15" cy="10" r="5" fill="#d21034" />
-      <circle cx="16.3" cy="10" r="4" fill="#ffffff" />
-      <polygon
-        fill="#d21034"
-        points="15.8,7.6 16.4,9.3 18.2,9.3 16.7,10.3 17.3,12 15.8,11 14.3,12 14.9,10.3 13.4,9.3 15.2,9.3"
+      <img
+        src="/algeria-flag.jpg"
+        alt="Algeria Flag"
+        className="h-full w-full scale-[1.24] object-cover"
       />
-    </svg>
+    </span>
   );
 }
 
@@ -53,7 +49,7 @@ export function AboutOwnerModal({ lang, onClose }: AboutOwnerModalProps) {
             <div>
               <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-white">
                 <span>{UI.appName}</span>
-                <AlgeriaFlag className="h-4 w-6" />
+                <AlgeriaFlag className="h-6 w-6" />
               </h2>
               <p className="text-xs font-semibold text-emerald-400">
                 {UI.subtitle[lang]} • {UI.owner.version}
@@ -70,7 +66,7 @@ export function AboutOwnerModal({ lang, onClose }: AboutOwnerModalProps) {
                 <Award className="h-4 w-4" />
                 <span>{UI.owner.heading[lang]}</span>
               </div>
-              <AlgeriaFlag className="h-4 w-6" />
+              <AlgeriaFlag className="h-6 w-6" />
             </div>
 
             <div className="flex items-center gap-3.5">
@@ -80,8 +76,8 @@ export function AboutOwnerModal({ lang, onClose }: AboutOwnerModalProps) {
                   alt={UI.owner.name[lang]}
                   className="h-20 w-20 rounded-2xl border-2 border-emerald-500/60 object-cover object-top shadow-lg"
                 />
-                <span className="absolute -bottom-1 -end-1 rounded bg-slate-950 p-0.5 shadow">
-                  <AlgeriaFlag className="h-3.5 w-5" />
+                <span className="absolute -bottom-1 -end-1 rounded-full bg-slate-950 p-0.5 shadow">
+                  <AlgeriaFlag className="h-5 w-5" />
                 </span>
               </div>
               <div>
@@ -135,7 +131,7 @@ export function AboutOwnerModal({ lang, onClose }: AboutOwnerModalProps) {
 
           <div className="flex items-center justify-between border-t border-slate-800 pt-4 text-[11px] text-slate-400">
             <span className="flex items-center gap-1.5">
-              © 2026 {UI.appName} <AlgeriaFlag className="h-3 w-4.5" />
+              © 2026 {UI.appName} <AlgeriaFlag className="h-4 w-4" />
             </span>
             <button
               onClick={onClose}
