@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Goolkeper Analyse DZ — الفيديو التوضيحي الاحترافي</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: 'Cairo', 'Inter', sans-serif;
+        background: #050a14;
+        color: #f8fafc;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        gap: 16px;
+      }
+      .header {
+        text-align: center;
+      }
+      .header h1 {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: #10b981;
+      }
+      .header p {
+        font-size: 0.85rem;
+        color: #94a3b8;
+        margin-top: 4px;
+      }
+      .stage-wrap {
+        width: 100%;
+        max-width: 1120px;
+        border-radius: 20px;
+        overflow: hidden;
+        border: 1px solid #1e293b;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+        background: #0b1120;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        max-width: 1120px;
+      }
+      button, a.btn {
+        font-family: 'Cairo', sans-serif;
+        cursor: pointer;
+        border: none;
+        border-radius: 12px;
+        padding: 10px 18px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        transition: all 0.2s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn-play { background: #10b981; color: #052e16; }
+      .btn-play:hover { background: #34d399; }
+      .btn-rec { background: #8b5cf6; color: #fff; }
+      .btn-rec:hover { background: #a78bfa; }
+      .btn-sec { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+      .btn-sec:hover { background: #334155; }
+      .btn-sec.active { border-color: #10b981; color: #34d399; }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      .scenes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: center;
+        max-width: 1120px;
+      }
+      .scenes button {
+        padding: 6px 12px;
+        font-size: 0.75rem;
+        border-radius: 999px;
+      }
+      .status {
+        font-size: 0.8rem;
+        color: #34d399;
+        font-weight: 700;
+        min-height: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1>🎬 استوديو الفيديو التوضيحي — Goolkeper Analyse DZ</h1>
+      <p>شاهد العرض الكامل أو اضغط «تحميل الفيديو بصيغة WebM» لتنزيل ملف الفيديو الاحترافي مباشرة على جهازك</p>
+    </div>
+
+    <div class="stage-wrap">
+      <canvas id="stage" width="1280" height="720"></canvas>
+    </div>
+
+    <div class="controls">
+      <button id="btnPlay" class="btn-play">▶ تشغيل / إيقاف</button>
+      <button id="btnExport" class="btn-rec">⬇ تحميل الفيديو بصيغة WebM</button>
+      <button id="btnVoice" class="btn-sec">🔊 التعليق الصوتي: إيقاف</button>
+      <a href="/" class="btn btn-sec">↩ العودة للتطبيق</a>
+    </div>
+
+    <div class="scenes" id="sceneButtons"></div>
+    <div class="status" id="status"></div>
+
+    <script>
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      const W = 1280, H = 720;
+
+      const ownerImg = new Image();
+      ownerImg.src = '/owner.jpg';
+
+      const SCENES = [
+        {
+          id: 'intro',
+          duration: 6000,
+          chip: '01 • المقدمة',
+          title: 'Goolkeper Analyse DZ',
+          subtitle: 'أول منصة تحليل احترافية مخصصة لحراس المرمى',
+          bullets: [
+            'يعمل على الكمبيوتر • التابلت • الهاتف (PWA بدون إنترنت)',
+            'واجهة ثلاثية اللغة: العربية • الفرنسية • الإنجليزية',
+            'مصمم خصيصاً لمدربي حراس المرمى ومحللي الأداء'
+          ],
+          narration: 'مرحباً بكم في تطبيق جول كيبر أناليز دي زاد، المنصة الاحترافية المتكاملة لتحليل حراس المرمى، والتي تعمل على الكمبيوتر والتابلت والهاتف بثلاث لغات: العربية والفرنسية والإنجليزية.',
+        },
+        {
+          id: 'live',
+          duration: 8000,
+          chip: '02 • الوسم المباشر',
+          title: 'لوحة الوسم السريع وخريطة المرمى',
+          subtitle: 'سجّل كل تدخل أثناء المباراة بضغطة واحدة أو عبر الكيبورد',
+          bullets: [
+            'ساعة مباراة مباشرة مع اختيار الشوط (1H / 2H / ET)',
+            '5 فئات: التصديات • العرضيات • التوزيع • اللعب خلف الدفاع • الكرات الثابتة',
+            'خريطة مرمى تفاعلية (9 مناطق) وتحديد موقع التسديدة',
+            'اختصارات سريعة: Space للساعة • الأرقام 1–6 للوسم الفوري'
+          ],
+          narration: 'من خلال تبويب الوسم المباشر، يمكنك تسجيل كل تصدي أو خروج أو تمريرة لحظة بلحظة، مع تحديد مكان الكرة داخل المرمى، واستخدام اختصارات لوحة المفاتيح للعمل بسرعة عالية أثناء المباراة.',
+        },
+        {
+          id: 'video',
+          duration: 8500,
+          chip: '03 • الفيديو والرسم',
+          title: 'التحليل البصري ومثلث زاوية التسديد',
+          subtitle: 'ارسم مباشرة فوق لقطات المباراة بالماوس أو اللمس أو القلم',
+          bullets: [
+            'تحميل فيديو محلي (MP4 / WebM) مع تحكم بالسرعة (0.25x – 2x)',
+            'مزامنة صفارة البداية (Kick-off Sync) مع سجل الأحداث',
+            'أداة ذكية لحساب زاوية التسديد تلقائياً بالدرجة (°) وخط التمركز',
+            'حفظ الرسم على اللقطة وتصدير إطار PNG بعلامة مائية باسمك'
+          ],
+          narration: 'في قسم الفيديو والرسم، حمّل فيديو المباراة، وقم بمزامنته مع صفارة البداية، ثم ارسم الأسهم والدوائر واستخدم أداة مثلث زاوية التسديد الذكية لكشف تمركز الحارس بدقة.',
+        },
+        {
+          id: 'reel',
+          duration: 7000,
+          chip: '04 • مقاطع الهايلايت',
+          title: 'تجميع وتصدير فيديو Highlight Reel',
+          subtitle: 'حوّل لقطاتك المختارة إلى فيديو جاهز للمشاركة مع الحارس أو النادي',
+          bullets: [
+            'فلاتر ذكية لاختيار: التصديات • الأهداف • اللقطات المرسومة',
+            'ضبط ثواني قبل الحدث (Pre-roll) وبعده (Post-roll)',
+            'تشغيل تلقائي للقائمة مع ظهور الرسومات التكتيكية',
+            'تصدير فيديو WebM حقيقي مع شريط العنوان واسم المؤسس'
+          ],
+          narration: 'تتيح لك ميزة تجميع الهايلايت اختيار أهم لقطات الحارس، وتشغيلها تلقائياً مع الرسومات، وتصديرها كملف فيديو جاهز للإرسال والمشاركة.',
+        },
+        {
+          id: 'board',
+          duration: 7000,
+          chip: '05 • السبورة التكتيكية',
+          title: 'السبورة التكتيكية لتصميم تمارين الحراس',
+          subtitle: 'حضّر أفكارك التكتيكية والتمارين اليومية بسلاسة',
+          bullets: [
+            '4 ملاعب جاهزة: منطقة الجزاء • نصف ملعب • ملعب كامل • المرمى الأمامي',
+            'عناصر قابلة للسحب: حارس • مدافع • مهاجم • كرة • قمع • دمية',
+            'رسم الأسهم والخطوط وحفظ التمرين في المكتبة أو تصديره PNG'
+          ],
+          narration: 'أما السبورة التكتيكية فتضم أربعة ملاعب جاهزة وعناصر تدريبية قابلة للسحب ورسم الأسهم، مع مكتبة لحفظ تمارينك وتصديرها كصور عالية الجودة.',
+        },
+        {
+          id: 'lab',
+          duration: 8500,
+          chip: '06 • مختبر الحارس (GK Lab)',
+          title: 'بنك ركلات الجزاء • خريطة التوزيع • التخطيط',
+          subtitle: 'أدوات متخصصة قبل المباراة وبعدها',
+          bullets: [
+            'بنك ركلات الجزاء: تحليل زوايا المسددين واتجاه ارتماء الحارس',
+            'خريطة دقة التوزيع: قياس التمريرات حسب الجهة اليسرى والعمق واليمنى',
+            'مخطط الحصص التدريبية: ربط التمارين، الحمل التدريبي، وحضور الحراس'
+          ],
+          narration: 'يجمع مختبر الحارس ثلاث أدوات متقدمة: بنك ركلات الجزاء لدراسة الخصوم، خريطة دقة التوزيع بالقدم واليد، ومخطط الحصص التدريبية المرتبط بتمارين السبورة.',
+        },
+        {
+          id: 'reports',
+          duration: 7500,
+          chip: '07 • التقارير والمقارنة',
+          title: 'تقارير احترافية ومقارنة الحراس والمباريات',
+          subtitle: 'كل بياناتك محفوظة وتعمل حتى بدون اتصال بالإنترنت',
+          bullets: [
+            'مؤشرات الأداء: نسبة التصديات • دقة التوزيع • القرارات الإيجابية',
+            'خريطة حرارية للمرمى + مقارنة الحراس عبر أرشيف المباريات',
+            'تصدير CSV و JSON وطباعة تقرير PDF احترافي باسم المؤسس'
+          ],
+          narration: 'وفي قسم التقارير، تحصل على إحصائيات كاملة وخريطة حرارية للمرمى ومقارنة بين الحراس والمباريات عبر الأرشيف، مع إمكانية التصدير إلى إكسل أو طباعة تقرير بي دي إف.',
+        },
+        {
+          id: 'founder',
+          duration: 9500,
+          chip: '08 • سيرة المؤسس',
+          title: 'بن عبد الله الهواري',
+          subtitle: 'Benabdallah Lahouari • الجزائر 🇩🇿',
+          bullets: [
+            'المربي الرياضي ومدرب حراس المرمى ومحلل الأداء',
+            'مؤسس وصاحب مشروع Goolkeper Analyse DZ',
+            'رؤية المشروع: تمكين مدربي الحراس بأداة تحليل حديثة وسهلة',
+            'للتواصل المباشر عبر واتساب: +213 662 75 20 87'
+          ],
+          narration: 'هذا المشروع من تأسيس وإشراف الأستاذ بن عبد الله الهواري، المربي الرياضي ومدرب حراس المرمى ومحلل الأداء من الجزائر. للتواصل المباشر عبر واتساب: زائد مئتين وثلاثة عشر، ستمئة واثنان وستون، خمسة وسبعون، عشرون، سبعة وثمانون.',
+        },
+      ];
+
+      const totalDuration = SCENES.reduce((a, b) => a + b.duration, 0);
+      let playing = true;
+      let isRecording = false;
+      let voiceEnabled = false;
+      let currentSceneIdx = 0;
+      let sceneElapsed = 0;
+      let lastFrame = performance.now();
+      let lastSpokenIdx = -1;
+
+      const btnPlay = document.getElementById('btnPlay');
+      const btnExport = document.getElementById('btnExport');
+      const btnVoice = document.getElementById('btnVoice');
+      const statusEl = document.getElementById('status');
+      const sceneButtonsEl = document.getElementById('sceneButtons');
+
+      SCENES.forEach((s, i) => {
+        const b = document.createElement('button');
+        b.className = 'btn-sec';
+        b.textContent = s.chip;
+        b.onclick = () => {
+          currentSceneIdx = i;
+          sceneElapsed = 0;
+          lastSpokenIdx = -1;
+          updateSceneBtns();
+          if (voiceEnabled && playing) speak(s.narration);
+        };
+        sceneButtonsEl.appendChild(b);
+      });
+
+      function updateSceneBtns() {
+        [...sceneButtonsEl.children].forEach((b, i) => {
+          b.classList.toggle('active', i === currentSceneIdx);
+        });
+      }
+
+      function speak(text) {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = 'ar-DZ';
+        utt.rate = 0.98;
+        window.speechSynthesis.speak(utt);
+      }
+
+      function drawAlgeriaFlag(x, y, w, h) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 4);
+        ctx.clip();
+        ctx.fillStyle = '#006233';
+        ctx.fillRect(x, y, w / 2, h);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x + w / 2, y, w / 2, h);
+        ctx.fillStyle = '#d21034';
+        ctx.beginPath();
+        ctx.arc(x + w / 2, y + h / 2, h * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(x + w / 2 + h * 0.07, y + h / 2, h * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#d21034';
+        ctx.beginPath();
+        ctx.arc(x + w / 2 + h * 0.09, y + h / 2, h * 0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 4);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawPitchDecor(t) {
+        ctx.save();
+        const grad = ctx.createRadialGradient(W * 0.22, H * 0.5, 40, W * 0.22, H * 0.5, 580);
+        grad.addColorStop(0, 'rgba(16, 185, 129, 0.20)');
+        grad.addColorStop(1, 'rgba(5, 10, 20, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // subtle moving tactical grid
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.25)';
+        ctx.lineWidth = 1;
+        const offset = (t * 0.02) % 60;
+        for (let x = -offset; x < W; x += 60) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+          ctx.stroke();
+        }
+        for (let y = 0; y < H; y += 60) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawVisualMock(sceneId, p) {
+        // Left panel visual illustration (x: 64..500, y: 150..560)
+        const vx = 72, vy = 165, vw = 430, vh = 370;
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(vx, vy, vw, vh, 22);
+        ctx.fill();
+        ctx.stroke();
+
+        if (sceneId === 'founder') {
+          if (ownerImg.complete && ownerImg.naturalWidth > 0) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(vx + 65, vy + 26, 300, 260, 24);
+            ctx.clip();
+            const scale = Math.max(300 / ownerImg.naturalWidth, 260 / ownerImg.naturalHeight);
+            const dw = ownerImg.naturalWidth * scale;
+            const dh = ownerImg.naturalHeight * scale;
+            ctx.drawImage(ownerImg, vx + 65 + (300 - dw) / 2, vy + 26, dw, dh);
+            ctx.restore();
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.roundRect(vx + 65, vy + 26, 300, 260, 24);
+            ctx.stroke();
+          }
+          drawAlgeriaFlag(vx + 185, vy + 305, 60, 40);
+        } else if (sceneId === 'intro') {
+          // Shield emblem + Algeria flag
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath();
+          ctx.arc(vx + vw / 2, vy + 150, 74 + Math.sin(p * 6) * 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#052e16';
+          ctx.font = 'bold 54px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('GK', vx + vw / 2, vy + 154);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 26px Inter, sans-serif';
+          ctx.fillText('ANALYSE DZ', vx + vw / 2, vy + 268);
+          drawAlgeriaFlag(vx + vw / 2 - 36, vy + 295, 72, 46);
+        } else if (sceneId === 'live') {
+          // Animated 3x3 goal map
+          const gx = vx + 55, gy = vy + 65, gw = 320, gh = 190;
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 5;
+          ctx.strokeRect(gx, gy, gw, gh);
+          const cw = gw / 3, ch = gh / 3;
+          const activeZone = Math.floor(p * 9) % 9;
+          for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+              const idx = r * 3 + c;
+              ctx.fillStyle = idx === activeZone
+                ? 'rgba(16, 185, 129, 0.72)'
+                : idx === 6
+                ? 'rgba(244, 63, 94, 0.45)'
+                : 'rgba(16, 185, 129, 0.14)';
+              ctx.fillRect(gx + c * cw + 4, gy + r * ch + 4, cw - 8, ch - 8);
+              ctx.fillStyle = '#f8fafc';
+              ctx.font = 'bold 20px Inter, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(`Z${idx + 1}`, gx + c * cw + cw / 2, gy + r * ch + ch / 2);
+            }
+          }
+          ctx.fillStyle = '#10b981';
+          ctx.font = 'bold 28px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`00:${String(Math.floor(p * 59)).padStart(2, '0')}  •  1H`, vx + vw / 2, vy + 305);
+        } else if (sceneId === 'video' || sceneId === 'reel') {
+          // Animated Shot Angle Cone
+          ctx.fillStyle = '#14532d';
+          ctx.beginPath();
+          ctx.roundRect(vx + 22, vy + 32, vw - 44, vh - 64, 16);
+          ctx.fill();
+          const ballX = vx + 160 + Math.sin(p * Math.PI * 2) * 55;
+          const ballY = vy + 275;
+          const lpX = vx + 135, lpY = vy + 78;
+          const rpX = vx + 295, rpY = vy + 78;
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(lpX, lpY);
+          ctx.lineTo(rpX, rpY);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.34)';
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(ballX, ballY);
+          ctx.lineTo(lpX, lpY);
+          ctx.lineTo(rpX, rpY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.setLineDash([7, 6]);
+          ctx.strokeStyle = '#facc15';
+          ctx.beginPath();
+          ctx.moveTo(ballX, ballY);
+          ctx.lineTo((lpX + rpX) / 2, lpY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ballX, ballY, 10, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.roundRect(vx + 135, vy + 298, 160, 32, 8);
+          ctx.fill();
+          ctx.fillStyle = '#34d399';
+          ctx.font = 'bold 16px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(sceneId === 'reel' ? 'REC • WebM HD' : 'ANGLE: 42°', vx + 215, vy + 319);
+        } else {
+          // Animated tactical pitch / bars
+          if (sceneId === 'reports') {
+            const bars = [
+              { label: 'Save %', v: 0.84, c: '#10b981' },
+              { label: 'Dist %', v: 0.76, c: '#38bdf8' },
+              { label: 'Positive %', v: 0.88, c: '#facc15' },
+            ];
+            bars.forEach((b, i) => {
+              const by = vy + 78 + i * 86;
+              ctx.fillStyle = '#cbd5e1';
+              ctx.font = 'bold 18px Inter, sans-serif';
+              ctx.textAlign = 'left';
+              ctx.fillText(b.label, vx + 40, by);
+              ctx.fillStyle = '#1e293b';
+              ctx.beginPath();
+              ctx.roundRect(vx + 40, by + 16, 350, 26, 13);
+              ctx.fill();
+              ctx.fillStyle = b.c;
+              ctx.beginPath();
+              ctx.roundRect(vx + 40, by + 16, 350 * b.v * Math.min(1, p * 1.6), 26, 13);
+              ctx.fill();
+            });
+          } else {
+            ctx.fillStyle = '#166534';
+            ctx.beginPath();
+            ctx.roundRect(vx + 22, vy + 36, vw - 44, vh - 72, 16);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(vx + 42, vy + 60, vw - 84, vh - 120);
+            ctx.beginPath();
+            ctx.moveTo(vx + vw / 2, vy + 60);
+            ctx.lineTo(vx + vw / 2, vy + vh - 60);
+            ctx.stroke();
+
+            const pts = [
+              { x: vx + 80, y: vy + 185, c: '#10b981', l: 'GK' },
+              { x: vx + 165, y: vy + 125 + Math.sin(p * 4) * 14, c: '#38bdf8', l: '4' },
+              { x: vx + 165, y: vy + 245 - Math.sin(p * 4) * 14, c: '#38bdf8', l: '5' },
+              { x: vx + 280, y: vy + 165 + Math.cos(p * 4) * 20, c: '#ef4444', l: '9' },
+            ];
+            pts.forEach((pt) => {
+              ctx.fillStyle = pt.c;
+              ctx.strokeStyle = '#fff';
+              ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, 19, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+              ctx.fillStyle = '#0f172a';
+              ctx.font = 'bold 13px Inter, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(pt.l, pt.x, pt.y);
+            });
+          }
+        }
+        ctx.restore();
+      }
+
+      function renderScene(scene, p, globalTime) {
+        ctx.clearRect(0, 0, W, H);
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, '#050a14');
+        bg.addColorStop(1, '#0f172a');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        drawPitchDecor(globalTime);
+
+        const fadeIn = Math.min(1, p * 5);
+        const fadeOut = Math.min(1, (1 - p) * 6);
+        const alpha = Math.min(fadeIn, fadeOut);
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0.05, alpha);
+
+        // Top Brand Bar
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(0, 0, W, 68);
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(0, 66, W, 2);
+
+        drawAlgeriaFlag(36, 19, 44, 28);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 22px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('GOOLKEPER ANALYSE DZ', 94, 34);
+
+        ctx.fillStyle = '#34d399';
+        ctx.font = 'bold 18px Cairo, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(scene.chip, W - 40, 34);
+
+        // Visual panel (left)
+        drawVisualMock(scene.id, p);
+
+        // Right-side Arabic RTL text content
+        const rx = W - 64;
+        ctx.textAlign = 'right';
+        ctx.direction = 'rtl';
+
+        ctx.fillStyle = '#34d399';
+        ctx.font = 'bold 20px Cairo, sans-serif';
+        ctx.fillText(scene.chip, rx, 195);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 44px Cairo, sans-serif';
+        ctx.fillText(scene.title, rx, 255);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 22px Cairo, sans-serif';
+        ctx.fillText(scene.subtitle, rx, 308);
+
+        scene.bullets.forEach((b, i) => {
+          const itemAlpha = Math.max(0, Math.min(1, (p - 0.1 - i * 0.08) * 5));
+          ctx.save();
+          ctx.globalAlpha = alpha * itemAlpha;
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+          ctx.lineWidth = 1.5;
+          const by = 355 + i * 54;
+          ctx.beginPath();
+          ctx.roundRect(550, by, rx - 550, 42, 12);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '700 18px Cairo, sans-serif';
+          ctx.fillText(`✓  ${b}`, rx - 18, by + 22);
+          ctx.restore();
+        });
+
+        ctx.restore();
+
+        // Bottom narration caption & progress bar
+        ctx.fillStyle = 'rgba(5, 10, 20, 0.9)';
+        ctx.fillRect(0, H - 96, W, 96);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 18px Cairo, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.direction = 'rtl';
+        ctx.fillText(scene.narration, W / 2, H - 48, W - 90);
+
+        // Global progress bar
+        const passedBefore = SCENES.slice(0, currentSceneIdx).reduce((a, b) => a + b.duration, 0);
+        const progress = (passedBefore + sceneElapsed) / totalDuration;
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, H - 8, W, 8);
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(0, H - 8, W * progress, 8);
+      }
+
+      function tick(now) {
+        const dt = Math.min(100, now - lastFrame);
+        lastFrame = now;
+
+        const scene = SCENES[currentSceneIdx];
+        if (playing) {
+          if (voiceEnabled && lastSpokenIdx !== currentSceneIdx && !isRecording) {
+            lastSpokenIdx = currentSceneIdx;
+            speak(scene.narration);
+          }
+          sceneElapsed += dt;
+          if (sceneElapsed >= scene.duration) {
+            sceneElapsed = 0;
+            if (currentSceneIdx < SCENES.length - 1) {
+              currentSceneIdx++;
+              updateSceneBtns();
+            } else if (!isRecording) {
+              currentSceneIdx = 0;
+              updateSceneBtns();
+            } else {
+              // finish recording callback handled in export function
+              currentSceneIdx = SCENES.length - 1;
+              sceneElapsed = scene.duration;
+            }
+          }
+        }
+
+        renderScene(SCENES[currentSceneIdx], Math.min(1, sceneElapsed / SCENES[currentSceneIdx].duration), now);
+        requestAnimationFrame(tick);
+      }
+
+      btnPlay.onclick = () => {
+        playing = !playing;
+        if (!playing && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+        btnPlay.textContent = playing ? '⏸ إيقاف مؤقت' : '▶ تشغيل';
+      };
+
+      btnVoice.onclick = () => {
+        voiceEnabled = !voiceEnabled;
+        btnVoice.textContent = voiceEnabled ? '🔊 التعليق الصوتي: مفعّل' : '🔇 التعليق الصوتي: إيقاف';
+        if (voiceEnabled && playing) {
+          lastSpokenIdx = currentSceneIdx;
+          speak(SCENES[currentSceneIdx].narration);
+        } else if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      };
+
+      btnExport.onclick = async () => {
+        if (isRecording) return;
+        isRecording = true;
+        btnExport.disabled = true;
+        playing = true;
+        currentSceneIdx = 0;
+        sceneElapsed = 0;
+        updateSceneBtns();
+        statusEl.textContent = 'جاري تسجيل الفيديو بجودة HD (WebM)... يرجى الانتظار حتى اكتمال المشاهد الـ 8.';
+
+        const stream = canvas.captureStream(30);
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+          ? 'video/webm;codecs=vp9'
+          : 'video/webm';
+        const recorder = new MediaRecorder(stream, { mimeType: mime });
+        const chunks = [];
+        recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+
+        const finished = new Promise((res) => {
+          recorder.onstop = () => res(new Blob(chunks, { type: mime }));
+        });
+
+        recorder.start();
+        await new Promise((res) => setTimeout(res, totalDuration + 400));
+        recorder.stop();
+
+        const blob = await finished;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'Goolkeper-Analyse-DZ-Promo-Video.webm';
+        a.click();
+
+        isRecording = false;
+        btnExport.disabled = false;
+        statusEl.textContent = '✅ تم تنزيل الفيديو الاحترافي بنجاح: Goolkeper-Analyse-DZ-Promo-Video.webm';
+      };
+
+      updateSceneBtns();
+      requestAnimationFrame(tick);
+    </script>
+  </body>
+</html>

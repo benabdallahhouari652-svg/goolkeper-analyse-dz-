@@ -1,4 +1,4 @@
-import { Award, MessageCircle, Shield, X } from 'lucide-react';
+import { Award, Film, MessageCircle, Shield, X } from 'lucide-react';
 import { UI } from '../i18n';
 import type { Lang } from '../types';
 
@@ -116,6 +116,22 @@ export function AboutOwnerModal({ lang, onClose }: AboutOwnerModalProps) {
           <p className="text-xs leading-relaxed text-slate-300">
             {UI.owner.bio[lang]}
           </p>
+
+          <a
+            href="/promo-video.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 rounded-xl border border-violet-500/40 bg-violet-500/15 px-4 py-2.5 text-xs font-bold text-violet-200 transition hover:bg-violet-500/25"
+          >
+            <Film className="h-4 w-4" />
+            <span>
+              {lang === 'ar'
+                ? 'مشاهدة وتحميل الفيديو التوضيحي للتطبيق (HD)'
+                : lang === 'fr'
+                ? 'Regarder & Télécharger la vidéo promo (HD)'
+                : 'Watch & Download Promo Video (HD)'}
+            </span>
+          </a>
 
           <div className="flex items-center justify-between border-t border-slate-800 pt-4 text-[11px] text-slate-400">
             <span className="flex items-center gap-1.5">
