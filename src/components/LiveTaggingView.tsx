@@ -218,12 +218,14 @@ export function LiveTaggingView({
               )}
             </button>
             <button
+              dir="ltr"
               onClick={() => onAdjustClock(-10)}
               className="cursor-pointer rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-2.5 text-xs font-bold text-slate-200 hover:bg-slate-700"
             >
               -10s
             </button>
             <button
+              dir="ltr"
               onClick={() => onAdjustClock(10)}
               className="cursor-pointer rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-2.5 text-xs font-bold text-slate-200 hover:bg-slate-700"
             >
@@ -436,7 +438,7 @@ export function LiveTaggingView({
               </div>
 
               {/* Goal frame 3x3 */}
-              <div className="rounded-t-lg border-x-4 border-t-4 border-slate-200 bg-emerald-950/50 p-1.5">
+              <div className="rounded-t-lg border-x-4 border-t-4 border-slate-200 bg-emerald-950/50 p-1.5" dir="ltr">
                 <div className="grid grid-cols-3 gap-1.5">
                   {ZONES.map((z) => {
                     const active = selectedZone === z;

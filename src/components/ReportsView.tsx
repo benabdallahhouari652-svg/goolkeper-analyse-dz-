@@ -295,7 +295,7 @@ export function ReportsView({
                 </span>
               </div>
 
-              <div className="rounded-t-lg border-x-4 border-t-4 border-slate-200 bg-emerald-950/60 p-2">
+              <div className="rounded-t-lg border-x-4 border-t-4 border-slate-200 bg-emerald-950/60 p-2" dir="ltr">
                 <div className="grid grid-cols-3 gap-2">
                   {ZONES.map((z) => {
                     const zEvents = events.filter((e) => e.goalZone === z);

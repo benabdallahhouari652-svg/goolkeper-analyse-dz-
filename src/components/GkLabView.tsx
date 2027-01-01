@@ -385,7 +385,7 @@ export function GkLabView({
 
             {/* Select Target Zone */}
             <div>
-              <div className="rounded-t-lg border-x-4 border-t-4 border-slate-200 bg-emerald-950/60 p-1.5">
+              <div className="rounded-t-lg border-x-4 border-t-4 border-slate-200 bg-emerald-950/60 p-1.5" dir="ltr">
                 <div className="grid grid-cols-3 gap-1.5">
                   {ZONES.map((z) => (
                     <button
@@ -429,7 +429,7 @@ export function GkLabView({
             </div>
 
             {/* Penalty Tendency Goal Map */}
-            <div className="rounded-t-lg border-x-4 border-t-4 border-slate-200 bg-emerald-950/60 p-2">
+            <div className="rounded-t-lg border-x-4 border-t-4 border-slate-200 bg-emerald-950/60 p-2" dir="ltr">
               <div className="grid grid-cols-3 gap-2">
                 {ZONES.map((z) => {
                   const list = filteredPenalties.filter((p) => p.zone === z);
@@ -582,7 +582,9 @@ export function GkLabView({
                 <p className="mt-1 text-2xl font-extrabold text-emerald-400">
                   {lane.stat.pct}%
                 </p>
-                <p className="text-[11px] text-slate-400">{lane.stat.total} passes</p>
+                <p className="text-[11px] text-slate-400">
+                  {lane.stat.total} {lang === 'ar' ? 'تمريرة' : lang === 'fr' ? 'passes' : 'passes'}
+                </p>
               </div>
             ))}
           </div>
@@ -623,11 +625,11 @@ export function GkLabView({
                 onChange={(e) => setTObjective(e.target.value as TrainingSession['objective'])}
                 className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
               >
-                <option value="shot_stopping">Shot Stopping</option>
-                <option value="crosses">Crosses & Aerial</option>
-                <option value="distribution">Distribution</option>
-                <option value="sweeping">Sweeping</option>
-                <option value="physical">Physical / Agility</option>
+                <option value="shot_stopping">{lang === 'ar' ? 'التصديات' : lang === 'fr' ? 'Arrêts' : 'Shot Stopping'}</option>
+                <option value="crosses">{lang === 'ar' ? 'الكرات العرضية' : lang === 'fr' ? 'Centres & Aérien' : 'Crosses & Aerial'}</option>
+                <option value="distribution">{lang === 'ar' ? 'التوزيع والقدم' : lang === 'fr' ? 'Relance' : 'Distribution'}</option>
+                <option value="sweeping">{lang === 'ar' ? 'اللعب خلف الدفاع' : lang === 'fr' ? 'Sorties' : 'Sweeping'}</option>
+                <option value="physical">{lang === 'ar' ? 'البدني والرشاقة' : lang === 'fr' ? 'Physique / Agilité' : 'Physical / Agility'}</option>
               </select>
               <select
                 value={tLoad}
@@ -736,12 +738,18 @@ export function GkLabView({
                     <p className="text-sm font-bold text-white">{tr.title}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                       <span className="font-mono text-emerald-400">{tr.date}</span>
-                      <span>• {tr.durationMin} min</span>
+                      <span>• {tr.durationMin} {lang === 'ar' ? 'د' : 'min'}</span>
                       <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
                         {T[tr.load][lang]}
                       </span>
                       <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-sky-300">
-                        {tr.objective}
+                        {({
+                          shot_stopping: { ar: 'التصديات', fr: 'Arrêts', en: 'Shot Stopping' },
+                          crosses: { ar: 'الكرات العرضية', fr: 'Centres & Aérien', en: 'Crosses & Aerial' },
+                          distribution: { ar: 'التوزيع والقدم', fr: 'Relance', en: 'Distribution' },
+                          sweeping: { ar: 'اللعب خلف الدفاع', fr: 'Sorties', en: 'Sweeping' },
+                          physical: { ar: 'البدني والرشاقة', fr: 'Physique / Agilité', en: 'Physical / Agility' },
+                        } as Record<string, Record<Lang, string>>)[tr.objective]?.[lang] ?? tr.objective}
                       </span>
                     </div>
                   </div>
