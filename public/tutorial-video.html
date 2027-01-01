@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Goolkeper Analyse DZ — فيديو شرح طريقة الاستعمال</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: 'Cairo', 'Inter', sans-serif;
+        background: radial-gradient(circle at top, #0f172a 0%, #050a14 60%);
+        color: #f8fafc;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        gap: 14px;
+      }
+      .header { text-align: center; }
+      .header h1 { font-size: 1.35rem; font-weight: 800; color: #10b981; }
+      .header p { font-size: 0.85rem; color: #94a3b8; margin-top: 4px; }
+      .stage-wrap {
+        width: 100%;
+        max-width: 1120px;
+        border-radius: 20px;
+        overflow: hidden;
+        border: 1px solid #1e293b;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+        background: #0b1120;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        max-width: 1120px;
+      }
+      button, label.btn {
+        font-family: 'Cairo', sans-serif;
+        cursor: pointer;
+        border: none;
+        border-radius: 12px;
+        padding: 9px 16px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .btn-play { background: #10b981; color: #052e16; }
+      .btn-play:hover { background: #34d399; }
+      .btn-rec { background: #8b5cf6; color: #fff; }
+      .btn-rec:hover { background: #a78bfa; }
+      .btn-sec { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+      .btn-sec:hover { background: #334155; }
+      .btn-sec.active { border-color: #10b981; color: #34d399; }
+      .btn-amber { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      .scenes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: center;
+        max-width: 1120px;
+      }
+      .scenes button {
+        padding: 6px 12px;
+        font-size: 0.74rem;
+        border-radius: 999px;
+      }
+      .scenes button.current {
+        background: #10b981;
+        color: #052e16;
+        border-color: #10b981;
+      }
+      .status {
+        font-size: 0.82rem;
+        color: #38bdf8;
+        font-weight: 700;
+        min-height: 22px;
+        text-align: center;
+      }
+      .script-box {
+        width: 100%;
+        max-width: 1120px;
+        background: rgba(15, 23, 42, 0.75);
+        border: 1px solid #1e293b;
+        border-radius: 14px;
+        padding: 12px 16px;
+        font-size: 0.84rem;
+        line-height: 1.75;
+        color: #cbd5e1;
+      }
+      .script-box strong { color: #34d399; }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1>🎓 فيديو شرح طريقة استعمال — Goolkeper Analyse DZ</h1>
+      <p>شرح تفاعلي خطوة بخطوة لكل ميزات التطبيق مع تعليق صوتي عربي وإمكانية تحميل الفيديو بصيغة WebM</p>
+    </div>
+
+    <div class="stage-wrap">
+      <canvas id="stage" width="1280" height="720"></canvas>
+    </div>
+
+    <div class="controls">
+      <button id="btnPlay" class="btn-play">▶ تشغيل الشرح</button>
+      <button id="btnPrev" class="btn-sec">⏮ السابق</button>
+      <button id="btnNext" class="btn-sec">التالي ⏭</button>
+      <button id="btnExport" class="btn-rec">⬇ تحميل الفيديو WebM</button>
+      <button id="btnVoice" class="btn-sec active">🔊 التعليق الصوتي: مفعّل</button>
+      <button id="btnMusic" class="btn-sec active">🎵 الموسيقى الهادئة: مفعّلة</button>
+      <label class="btn btn-amber">
+        🎙 رفع صوتي الخاص
+        <input id="voiceFile" type="file" accept="audio/*" hidden />
+      </label>
+    </div>
+
+    <div class="scenes" id="sceneButtons"></div>
+    <div class="status" id="status">اضغط «تشغيل الشرح» لبدء العرض مع الشرح الصوتي، أو اختر أي فصل مباشرة.</div>
+    <div class="script-box" id="scriptBox"></div>
+
+    <script>
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      const W = 1280;
+      const H = 720;
+
+      const SCENES = [
+        {
+          id: 'intro',
+          tab: 'مقدمة',
+          duration: 7.5,
+          badge: 'الفصل 1 / 8',
+          title: 'مرحباً بك في Goolkeper Analyse DZ',
+          subtitle: 'منصة احترافية لتحليل أداء حراس المرمى، الرسم التكتيكي، تتبع الحركة، وتقطيع الفيديو',
+          narration:
+            'مرحباً بك في تطبيق غولكيبر أناليز ديزاد. في هذا الفيديو سنشرح خطوة بخطوة كيف تستعمل كل ميزات التطبيق بسهولة من تحليل المباراة إلى التقرير النهائي.',
+          steps: [
+            '1. التحليل المباشر والوسوم',
+            '2. استوديو الفيديو والرسم التكتيكي',
+            '3. تتبع حركة اللاعب والحارس (جديد)',
+            '4. تقطيع فيديو المباراة إلى مقاطع (جديد)',
+            '5. السبورة التكتيكية + مختبر الحارس + التقارير',
+          ],
+          accent: '#10b981',
+        },
+        {
+          id: 'live',
+          tab: 'التحليل المباشر',
+          duration: 8.5,
+          badge: 'الفصل 2 / 8',
+          title: 'الوسم المباشر (Live Tagging)',
+          subtitle: 'سجّل كل تصدي، كرة عرضية، توزيع، أو هدف أثناء المباراة بضغطة واحدة',
+          narration:
+            'في التبويب الأول، التحليل المباشر، شغّل المؤقت واختر الحارس، ثم اضغط على نوع الحدث مثل التصدي أو الكرة العرضية، وحدد التقييم ومنطقة المرمى من واحد إلى تسعة ليُحفظ فوراً في سجل المباراة.',
+          steps: [
+            'شغّل مؤقت المباراة (1H / 2H / ET)',
+            'اختر الحارس النشط من القائمة',
+            'اختر التصنيف: تصديات، عرضيات، توزيع، كرات ثابتة',
+            'حدد التقييم (+ / = / -) ومنطقة المرمى Z1–Z9',
+          ],
+          accent: '#10b981',
+        },
+        {
+          id: 'video',
+          tab: 'الفيديو والرسم',
+          duration: 8.5,
+          badge: 'الفصل 3 / 8',
+          title: 'استوديو الفيديو والرسم التكتيكي',
+          subtitle: 'ارفع فيديو المباراة وارسم زوايا التسديد والأسهم والدوائر والنصوص التوضيحية',
+          narration:
+            'في تبويب الفيديو، اضغط على رفع الفيديو لاختيار ملف المباراة من جهازك. يمكنك رسم مثلث زاوية التسديد بثلاث نقاط، أو إضافة أسهم ودوائر ونصوص توضيحية، ثم حفظ الرسم على أي وسم أو تصديره كصورة.',
+          steps: [
+            'اضغط «رفع فيديو» وحمّل فيديو المباراة',
+            'استعمل «مزامنة صفارة البداية» لربط الوقت بالوسوم',
+            'ارسم: مثلث الزاوية (3 نقاط)، سهم، خط متقطع، دائرة، نص',
+            'اضغط «حفظ الرسم للوسم» أو «تصدير PNG»',
+          ],
+          accent: '#34d399',
+        },
+        {
+          id: 'tracking',
+          tab: 'تتبع الحركة ✨',
+          duration: 10.0,
+          badge: 'الفصل 4 / 8 • ميزة جديدة',
+          title: 'تتبع حركة اللاعب والحارس (Motion Tracking)',
+          subtitle: 'اجعل الدوائر والأسهم والنصوص تتحرك مع الحارس واللاعب بسلاسة 60 إطاراً في الثانية',
+          narration:
+            'الميزة الجديدة: تتبع الحركة. بعد رسم دائرة أو سهم فوق الحارس، اختر أداة تحريك وتتبع، واضغط على الرسم لتحديده فتظهر حلقة زرقاء. الآن اضغط تتبع تلقائي ليلحق الرسم بالحارس، أو قدّم الفيديو واسحب الرسم يدوياً لإضافة نقطة زمنية جديدة.',
+          steps: [
+            'ارسم الدائرة أو السهم فوق الحارس أو اللاعب',
+            'اختر أداة «تحريك / تتبع» واضغط على الرسم',
+            'اضغط «تتبع تلقائي» (Auto-Track) لمتابعة الحركة',
+            'أو اسحب الرسم عند لحظة أخرى لإضافة نقطة زمنية',
+          ],
+          accent: '#38bdf8',
+        },
+        {
+          id: 'clipper',
+          tab: 'تقطيع الفيديو ✨',
+          duration: 9.5,
+          badge: 'الفصل 5 / 8 • ميزة جديدة',
+          title: 'تقطيع فيديو المباراة إلى مقاطع (Video Clipper)',
+          subtitle: 'اقطع اللقطات المهمة فقط، عاينها، صدّر كل مقطع منفرداً أو ادمجها في فيديو واحد',
+          narration:
+            'الميزة الجديدة الثانية: تقطيع الفيديو. اضغط زر تقطيع الفيديو في الشريط العلوي. حدد نقطة البداية والنهاية من توقيت الفيديو، اكتب اسم المقطع ثم أضفه للقائمة. يمكنك أيضاً توليد المقاطع تلقائياً من الوسوم وتصدير كل مقطع أو دمجها جميعاً في فيديو واحد.',
+          steps: [
+            'اضغط زر «تقطيع الفيديو» في أعلى صفحة الفيديو',
+            'اضغط «تحديد البداية [» ثم قدّم الفيديو واضغط «تحديد النهاية ]»',
+            'اكتب اسم المقطع واضغط «إضافة المقطع»',
+            'عاين أو صدّر «WebM» لكل مقطع أو «دمج وتصدير الكل»',
+          ],
+          accent: '#f59e0b',
+        },
+        {
+          id: 'board_lab',
+          tab: 'السبورة والمختبر',
+          duration: 8.5,
+          badge: 'الفصل 6 / 8',
+          title: 'السبورة التكتيكية ومختبر الحارس (GK Lab)',
+          subtitle: 'صمّم تمارينك، احفظ بنك ركلات الجزاء، تتبّع خريطة التوزيع وخطط الحصص التدريبية',
+          narration:
+            'في السبورة التكتيكية يمكنك تصميم التمارين على أربعة قوالب ملعب مع تحريك الحارس والمدافعين والكرة. وفي مختبر الحارس ستجد بنك ركلات الجزاء لمتابعة ميول المسددين، وخريطة توزيع الكرة، ومخطط الحصص التدريبية.',
+          steps: [
+            'السبورة: 4 ملاعب (منطقة الجزاء، نصف ملعب، كامل، أمامي)',
+            'بنك ركلات الجزاء: سجل زاوية التسديد واتجاه الارتماء',
+            'خريطة التوزيع: تتبّع دقة التمريرات القصيرة والطويلة',
+            'مخطط الحصص: نظّم التمارين، الحمل التدريبي والحضور',
+          ],
+          accent: '#a78bfa',
+        },
+        {
+          id: 'reports',
+          tab: 'التقارير والتصدير',
+          duration: 8.0,
+          badge: 'الفصل 7 / 8',
+          title: 'التقارير الإحصائية وتصدير النتائج',
+          subtitle: 'لوحة أداء كاملة، مقارنة بين الحراس والمباريات، وتصدير CSV / JSON / PDF',
+          narration:
+            'في تبويب التقارير تظهر لك تلقائياً نسبة التصديات، دقة التوزيع، ومعدل القرارات الإيجابية مع خريطة التسديدات على المرمى. يمكنك حفظ المباراة في الأرشيف ومقارنة الحراس، وتصدير التقرير بصيغة سي إس في أو جيسون أو طباعته بي دي إف.',
+          steps: [
+            'مؤشرات الأداء: إجمالي التدخلات، التصديات، الأهداف، النسب',
+            'مقارنة الحراس والأرشيف لمتابعة التطور عبر المباريات',
+            'تصدير CSV (إكسل)، JSON (نسخ احتياطي)، وطباعة PDF',
+          ],
+          accent: '#22c55e',
+        },
+        {
+          id: 'outro',
+          tab: 'نصائح وخاتمة',
+          duration: 7.5,
+          badge: 'الفصل 8 / 8',
+          title: 'جاهز للبدء! بالتوفيق في تحليلاتك',
+          subtitle: 'اختصارات سريعة ونصيحة التحديث بعد كل نشر جديد على Vercel',
+          narration:
+            'بهذا تكون جاهزاً لاستغلال كل قوة تطبيق غولكيبر أناليز ديزاد. تذكّر اختصار المسافة لتشغيل وإيقاف الفيديو والأسهم للتقديم والتأخير، واضغط كونترول وشيفت وآر لتحديث التطبيق بعد أي ميزة جديدة. بالتوفيق!',
+          steps: [
+            'Space: تشغيل / إيقاف الفيديو • ← / →: تأخير / تقديم ثانيتان',
+            'Ctrl + Shift + R: تحديث قوي لإظهار أحدث نسخة من التطبيق',
+            'للتواصل: بن عبد الله الهواري • +213 662 75 20 87',
+          ],
+          accent: '#10b981',
+        },
+      ];
+
+      const totalDuration = SCENES.reduce((a, s) => a + s.duration, 0);
+      let currentTime = 0;
+      let playing = false;
+      let lastTs = 0;
+      let lastSceneIdx = -1;
+      let voiceEnabled = true;
+      let musicEnabled = true;
+      let customAudio = null;
+      let customAudioUrl = null;
+      let audioCtx = null;
+      let masterGain = null;
+      let mediaDest = null;
+      let musicTimer = null;
+
+      const btnPlay = document.getElementById('btnPlay');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnExport = document.getElementById('btnExport');
+      const btnVoice = document.getElementById('btnVoice');
+      const btnMusic = document.getElementById('btnMusic');
+      const voiceFile = document.getElementById('voiceFile');
+      const sceneButtonsEl = document.getElementById('sceneButtons');
+      const statusEl = document.getElementById('status');
+      const scriptBox = document.getElementById('scriptBox');
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.22;
+          masterGain.connect(audioCtx.destination);
+          mediaDest = audioCtx.createMediaStreamDestination();
+          masterGain.connect(mediaDest);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      }
+
+      function playChime() {
+        if (!audioCtx || !masterGain || !musicEnabled) return;
+        const now = audioCtx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.06);
+          g.gain.setValueAtTime(0.0001, now + i * 0.06);
+          g.gain.exponentialRampToValueAtTime(0.14, now + i * 0.06 + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 0.45);
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start(now + i * 0.06);
+          osc.stop(now + i * 0.06 + 0.5);
+        });
+      }
+
+      function startMusicLoop() {
+        if (musicTimer) return;
+        let step = 0;
+        const notes = [130.81, 164.81, 196.0, 220.0, 196.0, 164.81, 146.83, 196.0];
+        musicTimer = window.setInterval(() => {
+          if (!playing || !musicEnabled || !audioCtx || !masterGain) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(notes[step % notes.length], now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(0.08, now + 0.05);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + 0.7);
+          step++;
+        }, 700);
+      }
+
+      function speakScene(scene) {
+        if (!voiceEnabled || customAudio) return;
+        if (!('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(scene.narration);
+          u.lang = 'ar-SA';
+          u.rate = 0.96;
+          u.pitch = 1.0;
+          const arVoice = window.speechSynthesis.getVoices().find((v) => v.lang.startsWith('ar'));
+          if (arVoice) u.voice = arVoice;
+          window.speechSynthesis.speak(u);
+        } catch {}
+      }
+
+      function getSceneAt(t) {
+        let acc = 0;
+        for (let i = 0; i < SCENES.length; i++) {
+          const end = acc + SCENES[i].duration;
+          if (t < end || i === SCENES.length - 1) {
+            return { idx: i, scene: SCENES[i], localT: Math.max(0, t - acc), progress: Math.min(1, (t - acc) / SCENES[i].duration), start: acc };
+          }
+          acc = end;
+        }
+        return { idx: 0, scene: SCENES[0], localT: 0, progress: 0, start: 0 };
+      }
+
+      function sceneStartTime(idx) {
+        return SCENES.slice(0, idx).reduce((a, s) => a + s.duration, 0);
+      }
+
+      function updateSceneUI(idx) {
+        const btns = sceneButtonsEl.querySelectorAll('button');
+        btns.forEach((b, i) => b.classList.toggle('current', i === idx));
+        const s = SCENES[idx];
+        scriptBox.innerHTML = `<strong>${s.badge} — ${s.title}:</strong> ${s.narration}`;
+      }
+
+      SCENES.forEach((s, i) => {
+        const b = document.createElement('button');
+        b.className = 'btn-sec';
+        b.textContent = `${i + 1}. ${s.tab}`;
+        b.onclick = () => {
+          currentTime = sceneStartTime(i);
+          lastSceneIdx = -1;
+          renderFrame();
+          if (playing) {
+            initAudio();
+            speakScene(s);
+          }
+          updateSceneUI(i);
+        };
+        sceneButtonsEl.appendChild(b);
+      });
+
+      function roundRect(x, y, w, h, r, fill, stroke, lineW = 1.5) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineW; ctx.stroke(); }
+      }
+
+      function drawPitchMock(x, y, w, h) {
+        roundRect(x, y, w, h, 14, '#14532d', '#334155', 1.5);
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 14);
+        ctx.clip();
+        for (let i = 0; i < 8; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.06)';
+          ctx.fillRect(x, y + (h / 8) * i, w, h / 8);
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + w * 0.16, y + h * 0.14, w * 0.68, h * 0.56);
+        ctx.strokeRect(x + w * 0.34, y + h * 0.14, w * 0.32, h * 0.22);
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(x + w * 0.38, y + h * 0.08, w * 0.24, h * 0.06);
+        ctx.restore();
+      }
+
+      function drawSceneVisual(scene, p, t) {
+        const vx = 52;
+        const vy = 165;
+        const vw = 620;
+        const vh = 415;
+
+        // App window chrome
+        roundRect(vx, vy, vw, vh, 18, '#0f172a', 'rgba(148,163,184,0.25)', 1.5);
+        roundRect(vx, vy, vw, 38, [18, 18, 0, 0], '#111827', null);
+        ['#ef4444', '#f59e0b', '#10b981'].forEach((c, i) => {
+          ctx.beginPath();
+          ctx.arc(vx + 22 + i * 18, vy + 19, 5, 0, Math.PI * 2);
+          ctx.fillStyle = c;
+          ctx.fill();
+        });
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('GOOLKEPER ANALYSE DZ', vx + vw - 18, vy + 23);
+
+        const ix = vx + 18;
+        const iy = vy + 52;
+        const iw = vw - 36;
+        const ih = vh - 70;
+
+        if (scene.id === 'intro') {
+          drawPitchMock(ix, iy, iw, ih - 56);
+          const tabs = ['التقارير', 'مختبر الحارس', 'السبورة', 'الفيديو', 'المباشر'];
+          tabs.forEach((lbl, i) => {
+            const bx = ix + i * ((iw - 24) / 5 + 6);
+            const active = Math.floor(p * 5) % 5 === 4 - i;
+            roundRect(bx, iy + ih - 44, (iw - 24) / 5, 38, 10, active ? '#10b981' : '#1e293b', active ? '#34d399' : '#334155');
+            ctx.fillStyle = active ? '#052e16' : '#e2e8f0';
+            ctx.font = 'bold 13px Cairo, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(lbl, bx + (iw - 24) / 10, iy + ih - 20);
+          });
+          // Pulsing badge center
+          const pulse = 1 + Math.sin(t * 4) * 0.04;
+          ctx.save();
+          ctx.translate(ix + iw / 2, iy + (ih - 56) / 2);
+          ctx.scale(pulse, pulse);
+          roundRect(-140, -34, 280, 68, 16, 'rgba(11,17,32,0.88)', '#10b981', 2.5);
+          ctx.fillStyle = '#34d399';
+          ctx.font = 'bold 20px Cairo, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('منصة تحليل حراس المرمى', 0, -2);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '600 13px Cairo, sans-serif';
+          ctx.fillText('v2.0 • تتبع الحركة + تقطيع الفيديو', 0, 20);
+          ctx.restore();
+        } else if (scene.id === 'live') {
+          // Match timer bar
+          roundRect(ix, iy, iw, 54, 12, '#1e293b', '#334155');
+          ctx.fillStyle = '#10b981';
+          ctx.font = 'bold 22px Inter, sans-serif';
+          ctx.textAlign = 'left';
+          const sec = Math.floor(12 + t * 2);
+          ctx.fillText(`00:${String(sec % 60).padStart(2, '0')}  •  1H`, ix + 18, iy + 35);
+          roundRect(ix + iw - 140, iy + 12, 124, 30, 8, '#10b981', null);
+          ctx.fillStyle = '#052e16';
+          ctx.font = 'bold 13px Cairo, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('#1 ياسين بن علي', ix + iw - 78, iy + 32);
+
+          // Action buttons
+          const acts = ['تصدي أرضي', 'انفراد 1v1', 'خروج عرضية', 'تمريرة طويلة', 'ركلة حرة', 'هدف مستقبَل'];
+          acts.forEach((a, i) => {
+            const col = i % 3;
+            const row = Math.floor(i / 3);
+            const bx = ix + 195 + col * 130;
+            const by = iy + 72 + row * 68;
+            const sel = Math.floor(p * 6) === i;
+            roundRect(bx, by, 122, 56, 10, sel ? 'rgba(16,185,129,0.28)' : '#0b1120', sel ? '#10b981' : '#334155', sel ? 2.5 : 1);
+            ctx.fillStyle = sel ? '#34d399' : '#e2e8f0';
+            ctx.font = 'bold 13px Cairo, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(a, bx + 61, by + 33);
+          });
+
+          // Goal Zone Grid Z1-Z9 (LTR)
+          roundRect(ix, iy + 72, 180, 124, 12, '#0b1120', '#334155');
+          for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+              const z = r * 3 + c + 1;
+              const zx = ix + 10 + c * 54;
+              const zy = iy + 82 + r * 36;
+              const activeZ = z === 3;
+              roundRect(zx, zy, 50, 32, 6, activeZ ? '#10b981' : '#1e293b', activeZ ? '#34d399' : '#334155');
+              ctx.fillStyle = activeZ ? '#052e16' : '#cbd5e1';
+              ctx.font = 'bold 12px Inter, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(`Z${z}`, zx + 25, zy + 20);
+            }
+          }
+
+          roundRect(ix, iy + 212, iw, 118, 12, '#0b1120', '#334155');
+          ctx.fillStyle = '#34d399';
+          ctx.font = 'bold 13px Cairo, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText('✓ تم تسجيل: تصدي انفراد • Z3 • تقييم إيجابي (+)', ix + iw - 18, iy + 245);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillText('• 00:45  خروج ناجح على كرة عرضية', ix + iw - 18, iy + 275);
+          ctx.fillText('• 01:12  توزيع طويل دقيق بالقدم', ix + iw - 18, iy + 305);
+        } else if (scene.id === 'video') {
+          drawPitchMock(ix, iy + 48, iw, ih - 52);
+          // Drawing palette
+          roundRect(ix, iy, iw, 38, 10, '#1e293b', '#334155');
+          const tools = ['مثلث الزاوية', 'سهم', 'متقطع', 'دائرة', 'قلم', 'نص'];
+          tools.forEach((tl, i) => {
+            const bx = ix + 8 + i * 94;
+            const act = i === 0;
+            roundRect(bx, iy + 6, 86, 26, 7, act ? '#10b981' : '#0f172a', null);
+            ctx.fillStyle = act ? '#052e16' : '#cbd5e1';
+            ctx.font = 'bold 11px Cairo, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(tl, bx + 43, iy + 23);
+          });
+
+          // Animated shot angle cone
+          const ballX = ix + iw * 0.56;
+          const ballY = iy + 48 + (ih - 52) * 0.62;
+          const p1x = ix + iw * 0.38;
+          const p1y = iy + 48 + (ih - 52) * 0.14;
+          const p2x = ix + iw * 0.62;
+          const p2y = p1y;
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(ballX, ballY);
+          ctx.lineTo(p1x, p1y);
+          ctx.lineTo(p2x, p2y);
+          ctx.closePath();
+          ctx.fillStyle = `rgba(16,185,129,${0.18 + Math.min(0.22, p * 0.3)})`;
+          ctx.fill();
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.setLineDash([7, 6]);
+          ctx.strokeStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(ballX, ballY);
+          ctx.lineTo((p1x + p2x) / 2, p1y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.arc(ballX, ballY, 8, 0, Math.PI * 2);
+          ctx.fill();
+          roundRect(ballX - 24, ballY - 40, 48, 24, 6, '#0f172a', '#10b981');
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 13px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('28°', ballX, ballY - 23);
+          ctx.restore();
+        } else if (scene.id === 'tracking') {
+          drawPitchMock(ix, iy + 52, iw, ih - 100);
+          // Tracking toolbar
+          roundRect(ix, iy, iw, 42, 10, 'rgba(14,116,144,0.28)', '#38bdf8', 1.5);
+          roundRect(ix + iw - 122, iy + 7, 114, 28, 7, '#38bdf8', null);
+          ctx.fillStyle = '#082f49';
+          ctx.font = 'bold 12px Cairo, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('تحريك / تتبع', ix + iw - 65, iy + 25);
+
+          roundRect(ix + 10, iy + 7, 130, 28, 7, '#0ea5e9', null);
+          ctx.fillStyle = '#082f49';
+          ctx.fillText('◎ تتبع تلقائي', ix + 75, iy + 25);
+
+          ctx.fillStyle = '#bae6fd';
+          ctx.font = 'bold 12px Cairo, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`نقاط التتبع: ${Math.max(1, Math.min(8, Math.floor(p * 9)))} keyframes`, ix + iw / 2, iy + 25);
+
+          // Moving goalkeeper + locked tracking circle & arrow!
+          const move = Math.sin(p * Math.PI);
+          const gkX = ix + iw * (0.28 + move * 0.44);
+          const gkY = iy + 52 + (ih - 100) * (0.48 - Math.sin(p * Math.PI * 2) * 0.08);
+
+          // Motion trail
+          ctx.save();
+          ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath();
+          for (let k = 0; k <= 20; k++) {
+            const pk = (k / 20) * p;
+            const mx = ix + iw * (0.28 + Math.sin(pk * Math.PI) * 0.44);
+            const my = iy + 52 + (ih - 100) * (0.48 - Math.sin(pk * Math.PI * 2) * 0.08);
+            if (k === 0) ctx.moveTo(mx, my);
+            else ctx.lineTo(mx, my);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // GK player dot
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.arc(gkX, gkY, 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 11px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('GK', gkX, gkY + 4);
+
+          // Locked green annotation ring
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(gkX, gkY, 30, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Dashed selection tracking ring
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.arc(gkX, gkY, 42, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          roundRect(gkX - 58, gkY - 72, 116, 24, 6, 'rgba(15,23,42,0.9)', '#38bdf8');
+          ctx.fillStyle = '#bae6fd';
+          ctx.font = 'bold 11px Cairo, sans-serif';
+          ctx.fillText('الرسم يتبع الحارس ✓', gkX, gkY - 56);
+          ctx.restore();
+
+          // Timeline with cyan keyframe ticks
+          roundRect(ix, iy + ih - 36, iw, 30, 8, '#1e293b', '#334155');
+          const trackX = ix + 18;
+          const trackW = iw - 36;
+          roundRect(trackX, iy + ih - 24, trackW, 6, 3, '#334155', null);
+          roundRect(trackX, iy + ih - 24, trackW * p, 6, 3, '#10b981', null);
+          for (let k = 0; k < 8; k++) {
+            const kx = trackX + (k / 7) * trackW * Math.min(1, p + 0.15);
+            roundRect(kx - 2, iy + ih - 29, 4, 16, 2, '#38bdf8', null);
+          }
+        } else if (scene.id === 'clipper') {
+          roundRect(ix, iy, iw, ih, 14, '#0b1120', 'rgba(245,158,11,0.45)', 1.5);
+          ctx.fillStyle = '#fcd34d';
+          ctx.font = 'bold 16px Cairo, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText('✂ تقطيع فيديو المباراة إلى مقاطع', ix + iw - 18, iy + 32);
+
+          // In / Out range bar
+          roundRect(ix + 18, iy + 52, iw - 36, 42, 10, '#1e293b', '#334155');
+          const selLeft = ix + 18 + (iw - 36) * 0.18;
+          const selW = (iw - 36) * (0.28 + Math.sin(p * Math.PI) * 0.16);
+          roundRect(selLeft, iy + 66, selW, 14, 7, 'rgba(245,158,11,0.85)', null);
+          roundRect(selLeft - 24, iy + 48, 48, 16, 5, '#10b981', null);
+          ctx.fillStyle = '#052e16';
+          ctx.font = 'bold 10px Cairo, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('بداية [', selLeft, iy + 59);
+          roundRect(selLeft + selW - 24, iy + 48, 48, 16, 5, '#38bdf8', null);
+          ctx.fillStyle = '#082f49';
+          ctx.fillText('نهاية ]', selLeft + selW, iy + 59);
+
+          const clips = [
+            { name: '1. تصدي انفراد د23', time: '22:55 → 23:06 (11s)' },
+            { name: '2. خروج كرة عرضية د41', time: '40:52 → 41:03 (11s)' },
+            { name: '3. توزيع طويل حاسم د67', time: '66:58 → 67:09 (11s)' },
+          ];
+          clips.forEach((c, i) => {
+            const cy = iy + 114 + i * 62;
+            const hi = Math.floor(p * 3) === i;
+            roundRect(ix + 18, cy, iw - 36, 52, 10, hi ? 'rgba(245,158,11,0.16)' : '#111827', hi ? '#f59e0b' : '#334155');
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 14px Cairo, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(c.name, ix + iw - 34, cy + 23);
+            ctx.fillStyle = '#fcd34d';
+            ctx.font = 'bold 12px Inter, sans-serif';
+            ctx.fillText(c.time, ix + iw - 34, cy + 42);
+            roundRect(ix + 34, cy + 12, 106, 28, 7, '#f59e0b', null);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 11px Cairo, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('⬇ تصدير WebM', ix + 87, cy + 30);
+          });
+
+          roundRect(ix + 18, iy + ih - 44, iw - 36, 32, 9, 'rgba(245,158,11,0.2)', '#f59e0b');
+          ctx.fillStyle = '#fde68a';
+          ctx.font = 'bold 13px Cairo, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('دمج وتصدير كل المقاطع في فيديو واحد + قائمة التوقيتات JSON', ix + iw / 2, iy + ih - 24);
+        } else if (scene.id === 'board_lab') {
+          drawPitchMock(ix, iy, iw * 0.56, ih);
+          // Tactical tokens
+          const tokens = [
+            { x: 0.28, y: 0.22, c: '#facc15', l: 'GK' },
+            { x: 0.18, y: 0.44, c: '#38bdf8', l: '4' },
+            { x: 0.39, y: 0.46, c: '#38bdf8', l: '5' },
+            { x: 0.29, y: 0.68, c: '#ef4444', l: '9' },
+          ];
+          tokens.forEach((tk) => {
+            ctx.beginPath();
+            ctx.arc(ix + iw * 0.56 * tk.x, iy + ih * tk.y, 16, 0, Math.PI * 2);
+            ctx.fillStyle = tk.c;
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(tk.l, ix + iw * 0.56 * tk.x, iy + ih * tk.y + 4);
+          });
+
+          const cards = [
+            { t: 'بنك ركلات الجزاء', s: 'تحليل اتجاهات المسددين', c: '#a78bfa' },
+            { t: 'خريطة التوزيع', s: 'دقة التمريرات القصيرة والطويلة', c: '#38bdf8' },
+            { t: 'مخطط الحصص', s: 'التمارين، الحمل والحضور', c: '#10b981' },
+          ];
+          cards.forEach((cd, i) => {
+            const bx = ix + iw * 0.6;
+            const by = iy + i * 116;
+            roundRect(bx, by, iw * 0.4, 102, 12, '#1e293b', cd.c, 1.5);
+            ctx.fillStyle = cd.c;
+            ctx.font = 'bold 15px Cairo, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(cd.t, bx + iw * 0.4 - 16, by + 40);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '600 12px Cairo, sans-serif';
+            ctx.fillText(cd.s, bx + iw * 0.4 - 16, by + 68);
+          });
+        } else if (scene.id === 'reports') {
+          const kpis = [
+            { lbl: 'نسبة التصديات', val: '75%', c: '#10b981' },
+            { lbl: 'دقة التوزيع', val: '82%', c: '#38bdf8' },
+            { lbl: 'قرارات إيجابية', val: '78%', c: '#f59e0b' },
+            { lbl: 'إجمالي التدخلات', val: '24', c: '#a78bfa' },
+          ];
+          kpis.forEach((k, i) => {
+            const bx = ix + (i % 2) * (iw / 2 + 6);
+            const by = iy + Math.floor(i / 2) * 102;
+            roundRect(bx, by, iw / 2 - 6, 90, 14, '#1e293b', k.c, 1.5);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 13px Cairo, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(k.lbl, bx + iw / 2 - 22, by + 32);
+            ctx.fillStyle = k.c;
+            ctx.font = '800 32px Inter, sans-serif';
+            ctx.fillText(k.val, bx + iw / 2 - 22, by + 72);
+          });
+
+          roundRect(ix, iy + 218, iw, 114, 14, '#0b1120', '#334155');
+          const exps = ['تصدير CSV', 'نسخ JSON', 'طباعة PDF', 'حفظ بالأرشيف'];
+          exps.forEach((e, i) => {
+            const bx = ix + 18 + i * ((iw - 60) / 4 + 8);
+            roundRect(bx, iy + 252, (iw - 60) / 4, 46, 10, '#10b981', null);
+            ctx.fillStyle = '#052e16';
+            ctx.font = 'bold 13px Cairo, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(e, bx + (iw - 60) / 8, iy + 280);
+          });
+        } else {
+          // Outro
+          roundRect(ix, iy, iw, ih, 16, 'rgba(16,185,129,0.12)', '#10b981', 2);
+          ctx.fillStyle = '#34d399';
+          ctx.font = '900 32px Cairo, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('GOOLKEPER ANALYSE DZ', ix + iw / 2, iy + 110);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 20px Cairo, sans-serif';
+          ctx.fillText('بن عبد الله الهواري', ix + iw / 2, iy + 165);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '600 15px Cairo, sans-serif';
+          ctx.fillText('المربي الرياضي • مدرب حراس المرمى • محلل الأداء', ix + iw / 2, iy + 202);
+          roundRect(ix + iw / 2 - 140, iy + 236, 280, 48, 999, '#10b981', null);
+          ctx.fillStyle = '#052e16';
+          ctx.font = 'bold 18px Inter, sans-serif';
+          ctx.fillText('WhatsApp: +213 662 75 20 87', ix + iw / 2, iy + 266);
+        }
+      }
+
+      function renderFrame() {
+        const { idx, scene, progress } = getSceneAt(currentTime);
+
+        // Background
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, '#050a14');
+        bg.addColorStop(1, '#0f172a');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle emerald glow
+        const glow = ctx.createRadialGradient(W * 0.85, H * 0.15, 20, W * 0.85, H * 0.15, 420);
+        glow.addColorStop(0, 'rgba(16, 185, 129, 0.16)');
+        glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        // Top Header
+        roundRect(52, 34, 190, 34, 999, 'rgba(16,185,129,0.16)', scene.accent, 1.5);
+        ctx.fillStyle = scene.accent;
+        ctx.font = 'bold 14px Cairo, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(scene.badge, 147, 56);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 32px Cairo, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(scene.title, W - 52, 62);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 17px Cairo, sans-serif';
+        ctx.fillText(scene.subtitle, W - 52, 102);
+
+        // Left visual mockup
+        drawSceneVisual(scene, progress, currentTime);
+
+        // Right step-by-step checklist
+        const sx = 706;
+        const sy = 165;
+        const sw = 522;
+        roundRect(sx, sy, sw, 415, 18, 'rgba(15,23,42,0.8)', '#1e293b', 1.5);
+        ctx.fillStyle = scene.accent;
+        ctx.font = 'bold 19px Cairo, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('خطوات الاستخدام:', sx + sw - 26, sy + 44);
+
+        scene.steps.forEach((step, i) => {
+          const y = sy + 72 + i * 64;
+          const active = progress >= i / scene.steps.length;
+          roundRect(
+            sx + 20,
+            y,
+            sw - 40,
+            52,
+            12,
+            active ? 'rgba(16,185,129,0.14)' : 'rgba(30,41,59,0.45)',
+            active ? scene.accent : '#334155',
+            active ? 1.8 : 1
+          );
+          ctx.fillStyle = active ? '#f8fafc' : '#64748b';
+          ctx.font = 'bold 15px Cairo, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(step, sx + sw - 38, y + 32);
+        });
+
+        // Bottom caption bar (narration subtitle)
+        roundRect(52, 608, W - 104, 62, 14, 'rgba(11,17,32,0.92)', scene.accent, 1.5);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 15px Cairo, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(scene.narration, W / 2, 645);
+
+        // Bottom progress bar
+        roundRect(52, 686, W - 104, 8, 4, '#1e293b', null);
+        roundRect(52, 686, (W - 104) * (currentTime / totalDuration), 8, 4, scene.accent, null);
+
+        if (idx !== lastSceneIdx) {
+          lastSceneIdx = idx;
+          updateSceneUI(idx);
+          if (playing) {
+            playChime();
+            speakScene(scene);
+          }
+        }
+      }
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.1, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        if (playing) {
+          currentTime += dt;
+          if (currentTime >= totalDuration) {
+            currentTime = 0;
+            playing = false;
+            btnPlay.textContent = '▶ تشغيل الشرح';
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            if (customAudio) customAudio.pause();
+            statusEl.textContent = 'انتهى الشرح! يمكنك إعادة التشغيل أو تحميله كفيديو WebM.';
+          }
+        }
+        renderFrame();
+        window.requestAnimationFrame(loop);
+      }
+
+      btnPlay.onclick = () => {
+        initAudio();
+        startMusicLoop();
+        playing = !playing;
+        btnPlay.textContent = playing ? '⏸ إيقاف مؤقت' : '▶ تشغيل الشرح';
+        if (playing) {
+          const { scene } = getSceneAt(currentTime);
+          playChime();
+          speakScene(scene);
+          if (customAudio) {
+            customAudio.currentTime = currentTime;
+            customAudio.play().catch(() => {});
+          }
+          statusEl.textContent = 'جاري عرض الشرح التفاعلي...';
+        } else {
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          if (customAudio) customAudio.pause();
+          statusEl.textContent = 'تم الإيقاف المؤقت.';
+        }
+      };
+
+      btnPrev.onclick = () => {
+        const { idx } = getSceneAt(currentTime);
+        const prev = Math.max(0, idx - 1);
+        currentTime = sceneStartTime(prev);
+        lastSceneIdx = -1;
+        renderFrame();
+      };
+
+      btnNext.onclick = () => {
+        const { idx } = getSceneAt(currentTime);
+        const next = Math.min(SCENES.length - 1, idx + 1);
+        currentTime = sceneStartTime(next);
+        lastSceneIdx = -1;
+        renderFrame();
+      };
+
+      btnVoice.onclick = () => {
+        voiceEnabled = !voiceEnabled;
+        btnVoice.classList.toggle('active', voiceEnabled);
+        btnVoice.textContent = voiceEnabled ? '🔊 التعليق الصوتي: مفعّل' : '🔇 التعليق الصوتي: إيقاف';
+        if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      };
+
+      btnMusic.onclick = () => {
+        musicEnabled = !musicEnabled;
+        btnMusic.classList.toggle('active', musicEnabled);
+        btnMusic.textContent = musicEnabled ? '🎵 الموسيقى الهادئة: مفعّلة' : '🎵 الموسيقى الهادئة: إيقاف';
+      };
+
+      voiceFile.onchange = (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        if (customAudioUrl) URL.revokeObjectURL(customAudioUrl);
+        customAudioUrl = URL.createObjectURL(f);
+        customAudio = new Audio(customAudioUrl);
+        statusEl.textContent = `تم تحميل التعليق الصوتي الخاص بك: ${f.name}`;
+      };
+
+      btnExport.onclick = async () => {
+        if (typeof MediaRecorder === 'undefined') {
+          statusEl.textContent = 'متصفحك لا يدعم تسجيل WebM.';
+          return;
+        }
+        initAudio();
+        startMusicLoop();
+        btnExport.disabled = true;
+        statusEl.textContent = 'جاري تسجيل فيديو الشرح HD WebM... لا تغلق الصفحة.';
+
+        currentTime = 0;
+        lastSceneIdx = -1;
+        playing = true;
+
+        const stream = canvas.captureStream(30);
+        if (mediaDest && mediaDest.stream.getAudioTracks().length > 0) {
+          stream.addTrack(mediaDest.stream.getAudioTracks()[0]);
+        }
+
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+          ? 'video/webm;codecs=vp9,opus'
+          : MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+            ? 'video/webm;codecs=vp9'
+            : 'video/webm';
+
+        const recorder = new MediaRecorder(stream, { mimeType: mime });
+        const chunks = [];
+        recorder.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: mime });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'goolkeper-analyse-dz-tutorial-hd.webm';
+          a.click();
+          btnExport.disabled = false;
+          statusEl.textContent = '✓ تم تحميل فيديو الشرح بنجاح: goolkeper-analyse-dz-tutorial-hd.webm';
+        };
+
+        recorder.start(250);
+        const checkDone = window.setInterval(() => {
+          const pct = Math.min(100, Math.round((currentTime / totalDuration) * 100));
+          statusEl.textContent = `جاري تسجيل فيديو الشرح... ${pct}%`;
+          if (!playing || currentTime >= totalDuration - 0.15) {
+            window.clearInterval(checkDone);
+            if (recorder.state !== 'inactive') recorder.stop();
+          }
+        }, 250);
+      };
+
+      updateSceneUI(0);
+      renderFrame();
+      window.requestAnimationFrame(loop);
+    </script>
+  </body>
+</html>
