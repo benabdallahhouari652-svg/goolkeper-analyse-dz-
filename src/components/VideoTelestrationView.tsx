@@ -4,25 +4,43 @@ import {
   BookmarkPlus,
   CheckSquare,
   Circle,
+  Crosshair,
   Download,
   Film,
   ListVideo,
   Minus,
+  Move,
   Pause,
   Pencil,
   Play,
+  Plus,
   Redo2,
   Save,
+  Scissors,
   Square,
   Trash2,
   Triangle,
   Type,
   Undo2,
   Upload,
+  X,
 } from 'lucide-react';
 import { ACTION_MAP, formatTime, UI } from '../i18n';
 import type { DrawShape, DrawTool, Lang, MatchEvent, Point } from '../types';
 import { drawPitchBackground, renderShape } from '../utils/canvasDraw';
+import { VideoClipperPanel } from './VideoClipperPanel';
+import {
+  blendPatch,
+  drawSelectionRing,
+  extractPatch,
+  getShapeAnchor,
+  getShapeAtTime,
+  hitTestShape,
+  matchPatch,
+  removeKeyframeNear,
+  translatePoints,
+  upsertKeyframe,
+} from '../utils/motionTrack';
 
 interface VideoTelestrationViewProps {
   lang: Lang;
@@ -68,6 +86,7 @@ export function VideoTelestrationView({
   const [speed, setSpeed] = useState(1);
 
   const [tool, setTool] = useState<DrawTool>('cone');
+  const [interactionMode, setInteractionMode] = useState<'draw' | 'select'>('draw');
   const [color, setColor] = useState('#10b981');
   const [strokeWidth, setStrokeWidth] = useState(3);
 
@@ -79,8 +98,32 @@ export function VideoTelestrationView({
   const [hoverPoint, setHoverPoint] = useState<Point | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Motion tracking state
+  const [selectedShapeId, setSelectedShapeId] = useState<string | null>(null);
+  const [trackDurationSec, setTrackDurationSec] = useState(3);
+  const [isTracking, setIsTracking] = useState(false);
+  const [trackProgress, setTrackProgress] = useState(0);
+  const trackCancelRef = useRef(false);
+  const dragStateRef = useRef<{
+    shapeId: string;
+    startPt: Point;
+    origPoints: Point[];
+    moved: boolean;
+  } | null>(null);
+  const shapesRef = useRef<DrawShape[]>(shapes);
+  const selectedShapeIdRef = useRef<string | null>(selectedShapeId);
+  const activeShapeRef = useRef<DrawShape | null>(activeShape);
+  const conePointsRef = useRef<Point[]>(conePoints);
+  const hoverPointRef = useRef<Point | null>(hoverPoint);
+  shapesRef.current = shapes;
+  selectedShapeIdRef.current = selectedShapeId;
+  activeShapeRef.current = activeShape;
+  conePointsRef.current = conePoints;
+  hoverPointRef.current = hoverPoint;
+
   // Highlight Reel state
   const [showReel, setShowReel] = useState(false);
+  const [showClipper, setShowClipper] = useState(false);
   const [reelFilter, setReelFilter] = useState<'all' | 'saves' | 'goals' | 'drawings'>('all');
   const [reelSelectedIds, setReelSelectedIds] = useState<string[]>(() =>
     events.filter((e) => ACTION_MAP[e.actionKey]?.isSave || (e.drawings?.length ?? 0) > 0).map((e) => e.id)
@@ -156,6 +199,7 @@ export function VideoTelestrationView({
     return () => {
       if (reelTimerRef.current) window.clearTimeout(reelTimerRef.current);
       exportCancelRef.current = true;
+      trackCancelRef.current = true;
     };
   }, []);
 
@@ -280,7 +324,10 @@ export function VideoTelestrationView({
         } else {
           drawPitchBackground(ctx, 'penalty_box', out.width, out.height);
         }
-        (ev.drawings ?? []).forEach((s) => renderShape(ctx, s, out.width, out.height));
+        const evalTime = hasVideo && videoRef.current ? videoRef.current.currentTime : 0;
+        (ev.drawings ?? []).forEach((s) =>
+          renderShape(ctx, getShapeAtTime(s, evalTime), out.width, out.height)
+        );
         drawOverlayBanner(ctx, ev, i, activeReelEvents.length, out.width, out.height);
 
         const elapsed = performance.now() - startWall;
@@ -316,6 +363,7 @@ export function VideoTelestrationView({
       setHistory([]);
       setRedoStack([]);
       setConePoints([]);
+      setSelectedShapeId(null);
       if (videoRef.current && videoUrl) {
         const target = Math.max(0, selectedEvent.timestamp + videoSyncOffsetSec - preRollSec);
         videoRef.current.currentTime = target;
@@ -348,13 +396,19 @@ export function VideoTelestrationView({
     return () => obs.disconnect();
   });
 
-  const redraw = () => {
+  const redraw = (overrideTime?: number) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const w = canvas.width;
     const h = canvas.height;
+    const evalTime =
+      overrideTime !== undefined
+        ? overrideTime
+        : videoRef.current && videoUrl
+          ? videoRef.current.currentTime
+          : videoTime;
 
     ctx.clearRect(0, 0, w, h);
 
@@ -363,12 +417,21 @@ export function VideoTelestrationView({
       drawPitchBackground(ctx, 'penalty_box', w, h);
     }
 
-    shapes.forEach((s) => renderShape(ctx, s, w, h));
-    if (activeShape) renderShape(ctx, activeShape, w, h);
+    const currentShapes = shapesRef.current;
+    const currentSelected = selectedShapeIdRef.current;
+    currentShapes.forEach((s) => {
+      const evaluated = getShapeAtTime(s, evalTime);
+      renderShape(ctx, evaluated, w, h);
+      if (s.id === currentSelected) {
+        drawSelectionRing(ctx, evaluated, w, h);
+      }
+    });
+    if (activeShapeRef.current) renderShape(ctx, activeShapeRef.current, w, h);
 
     // Cone preview while placing 3 points
-    if (tool === 'cone' && conePoints.length > 0) {
-      const previewPts = hoverPoint ? [...conePoints, hoverPoint] : conePoints;
+    const currentCone = conePointsRef.current;
+    if (interactionMode === 'draw' && tool === 'cone' && currentCone.length > 0) {
+      const previewPts = hoverPointRef.current ? [...currentCone, hoverPointRef.current] : currentCone;
       if (previewPts.length >= 2) {
         renderShape(
           ctx,
@@ -380,7 +443,7 @@ export function VideoTelestrationView({
         ctx.save();
         ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.arc(conePoints[0].x * w, conePoints[0].y * h, 7, 0, Math.PI * 2);
+        ctx.arc(currentCone[0].x * w, currentCone[0].y * h, 7, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
@@ -389,7 +452,21 @@ export function VideoTelestrationView({
 
   useEffect(() => {
     redraw();
-  }, [shapes, activeShape, conePoints, hoverPoint, videoUrl, color, strokeWidth, tool]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shapes, activeShape, conePoints, hoverPoint, videoUrl, videoTime, color, strokeWidth, tool, selectedShapeId, interactionMode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Smooth 60fps redraw loop while video plays so tracked drawings stick tightly
+  useEffect(() => {
+    if (!videoPlaying || !videoUrl) return;
+    let rafId = 0;
+    const tick = () => {
+      if (videoRef.current) {
+        redraw(videoRef.current.currentTime);
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [videoPlaying, videoUrl]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const getNormPoint = (e: React.PointerEvent<HTMLCanvasElement>): Point => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -405,23 +482,60 @@ export function VideoTelestrationView({
     setShapes(next);
   };
 
+  const getCurrentTime = () =>
+    videoRef.current && videoUrl ? videoRef.current.currentTime : videoTime;
+
+  const showToastMsg = (msg: string, ms = 2200) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(null), ms);
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
     const pt = getNormPoint(e);
+    const curTime = getCurrentTime();
+
+    if (interactionMode === 'select') {
+      const canvas = canvasRef.current;
+      const w = canvas?.width ?? 960;
+      const h = canvas?.height ?? 540;
+      // Search top-most shape first
+      let hit: DrawShape | null = null;
+      for (let i = shapes.length - 1; i >= 0; i--) {
+        const evalShape = getShapeAtTime(shapes[i], curTime);
+        if (hitTestShape(evalShape, pt, w, h)) {
+          hit = evalShape;
+          break;
+        }
+      }
+      if (hit) {
+        setSelectedShapeId(hit.id);
+        dragStateRef.current = {
+          shapeId: hit.id,
+          startPt: pt,
+          origPoints: hit.points.map((p) => ({ x: p.x, y: p.y })),
+          moved: false,
+        };
+      } else {
+        setSelectedShapeId(null);
+        dragStateRef.current = null;
+      }
+      return;
+    }
 
     if (tool === 'cone') {
       const next = [...conePoints, pt];
       if (next.length === 3) {
-        commitShapes([
-          ...shapes,
-          {
-            id: `sh-${Date.now()}`,
-            tool: 'cone',
-            color,
-            width: strokeWidth,
-            points: next,
-          },
-        ]);
+        const newId = `sh-${Date.now()}`;
+        const base: DrawShape = {
+          id: newId,
+          tool: 'cone',
+          color,
+          width: strokeWidth,
+          points: next,
+        };
+        commitShapes([...shapes, videoUrl ? upsertKeyframe(base, curTime, next) : base]);
+        setSelectedShapeId(newId);
         setConePoints([]);
       } else {
         setConePoints(next);
@@ -432,17 +546,17 @@ export function VideoTelestrationView({
     if (tool === 'text') {
       const txt = window.prompt(UI.video.textPrompt[lang]);
       if (txt && txt.trim()) {
-        commitShapes([
-          ...shapes,
-          {
-            id: `sh-${Date.now()}`,
-            tool: 'text',
-            color,
-            width: strokeWidth,
-            points: [pt],
-            text: txt.trim(),
-          },
-        ]);
+        const newId = `sh-${Date.now()}`;
+        const base: DrawShape = {
+          id: newId,
+          tool: 'text',
+          color,
+          width: strokeWidth,
+          points: [pt],
+          text: txt.trim(),
+        };
+        commitShapes([...shapes, videoUrl ? upsertKeyframe(base, curTime, [pt]) : base]);
+        setSelectedShapeId(newId);
       }
       return;
     }
@@ -458,6 +572,26 @@ export function VideoTelestrationView({
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const pt = getNormPoint(e);
+
+    if (interactionMode === 'select' && dragStateRef.current) {
+      const ds = dragStateRef.current;
+      const dx = pt.x - ds.startPt.x;
+      const dy = pt.y - ds.startPt.y;
+      if (Math.hypot(dx, dy) > 0.002) ds.moved = true;
+      const curTime = getCurrentTime();
+      const movedPts = translatePoints(ds.origPoints, dx, dy);
+      setShapes((prev) =>
+        prev.map((s) => {
+          if (s.id !== ds.shapeId) return s;
+          if (videoUrl) {
+            return upsertKeyframe(s, curTime, movedPts);
+          }
+          return { ...s, points: movedPts };
+        })
+      );
+      return;
+    }
+
     if (tool === 'cone' && conePoints.length > 0) {
       setHoverPoint(pt);
     }
@@ -477,8 +611,21 @@ export function VideoTelestrationView({
   };
 
   const handlePointerUp = () => {
+    if (interactionMode === 'select' && dragStateRef.current) {
+      const ds = dragStateRef.current;
+      dragStateRef.current = null;
+      if (ds.moved && videoUrl) {
+        showToastMsg(`${UI.video.trackSavedHint[lang]} ${formatTime(getCurrentTime())}`, 1500);
+      }
+      return;
+    }
     if (!activeShape) return;
-    commitShapes([...shapes, activeShape]);
+    const curTime = getCurrentTime();
+    const finalized = videoUrl
+      ? upsertKeyframe(activeShape, curTime, activeShape.points)
+      : activeShape;
+    commitShapes([...shapes, finalized]);
+    setSelectedShapeId(finalized.id);
     setActiveShape(null);
   };
 
@@ -505,7 +652,150 @@ export function VideoTelestrationView({
   const handleClear = () => {
     if (shapes.length === 0 && conePoints.length === 0) return;
     setConePoints([]);
+    setSelectedShapeId(null);
     commitShapes([]);
+  };
+
+  const selectedShape = shapes.find((s) => s.id === selectedShapeId) ?? null;
+
+  const handleAddKeyframe = () => {
+    if (!selectedShape) return;
+    const t = getCurrentTime();
+    const evalShape = getShapeAtTime(selectedShape, t);
+    commitShapes(
+      shapes.map((s) => (s.id === selectedShape.id ? upsertKeyframe(s, t, evalShape.points) : s))
+    );
+    showToastMsg(`${UI.video.trackSavedHint[lang]} ${formatTime(t)}`, 1600);
+  };
+
+  const handleRemoveKeyframe = () => {
+    if (!selectedShape) return;
+    const t = getCurrentTime();
+    commitShapes(
+      shapes.map((s) => (s.id === selectedShape.id ? removeKeyframeNear(s, t) : s))
+    );
+  };
+
+  const handleClearTrack = () => {
+    if (!selectedShape) return;
+    const evalPts = getShapeAtTime(selectedShape, getCurrentTime()).points;
+    commitShapes(
+      shapes.map((s) =>
+        s.id === selectedShape.id ? { ...s, points: evalPts, keyframes: undefined } : s
+      )
+    );
+  };
+
+  const handleDeleteSelectedShape = () => {
+    if (!selectedShape) return;
+    commitShapes(shapes.filter((s) => s.id !== selectedShape.id));
+    setSelectedShapeId(null);
+  };
+
+  const handleStopTrack = () => {
+    trackCancelRef.current = true;
+    setIsTracking(false);
+    setTrackProgress(0);
+  };
+
+  const handleAutoTrack = async () => {
+    if (!selectedShape || isTracking) return;
+    const v = videoRef.current;
+    if (!videoUrl || !v || v.readyState < 2) {
+      showToastMsg(UI.video.needVideoTrack[lang], 2600);
+      return;
+    }
+
+    v.pause();
+    setVideoPlaying(false);
+    trackCancelRef.current = false;
+    setIsTracking(true);
+    setTrackProgress(0);
+
+    const startTime = v.currentTime;
+    const endTime = Math.min(videoDuration || startTime + trackDurationSec, startTime + trackDurationSec);
+    const stepSec = 0.08; // ~12.5 fps keyframes — super smooth with linear interpolation!
+
+    // Low-res offscreen canvas for fast template matching
+    const tw = 320;
+    const th = 180;
+    const off = document.createElement('canvas');
+    off.width = tw;
+    off.height = th;
+    const octx = off.getContext('2d', { willReadFrequently: true });
+    if (!octx) {
+      setIsTracking(false);
+      return;
+    }
+
+    const waitForSeek = (target: number) =>
+      new Promise<void>((resolve) => {
+        const onSeek = () => {
+          v.removeEventListener('seeked', onSeek);
+          resolve();
+        };
+        v.addEventListener('seeked', onSeek);
+        v.currentTime = target;
+        window.setTimeout(() => {
+          v.removeEventListener('seeked', onSeek);
+          resolve();
+        }, 350);
+      });
+
+    // Seed initial template from current frame
+    const initialEval = getShapeAtTime(selectedShape, startTime);
+    let curPoints = initialEval.points.map((p) => ({ x: p.x, y: p.y }));
+    let curAnchor = getShapeAnchor(curPoints);
+    let updatedShape = upsertKeyframe(selectedShape, startTime, curPoints);
+
+    octx.drawImage(v, 0, 0, tw, th);
+    let curFrame = octx.getImageData(0, 0, tw, th);
+    let template = extractPatch(curFrame, curAnchor.x, curAnchor.y, 21);
+
+    const totalSteps = Math.max(1, Math.ceil((endTime - startTime) / stepSec));
+    let step = 0;
+
+    for (let t = startTime + stepSec; t <= endTime + 0.001; t += stepSec) {
+      if (trackCancelRef.current) break;
+      const targetT = Math.min(endTime, t);
+      await waitForSeek(targetT);
+      if (trackCancelRef.current) break;
+
+      octx.drawImage(v, 0, 0, tw, th);
+      curFrame = octx.getImageData(0, 0, tw, th);
+
+      const match = matchPatch(curFrame, template, curAnchor.x, curAnchor.y, 24);
+      const dx = match.x - curAnchor.x;
+      const dy = match.y - curAnchor.y;
+
+      // Only accept reasonable shifts when confidence isn't terrible
+      if (match.confidence > 0.25) {
+        curPoints = translatePoints(curPoints, dx, dy);
+        curAnchor = getShapeAnchor(curPoints);
+        updatedShape = upsertKeyframe(updatedShape, targetT, curPoints);
+
+        // Gently adapt template to player rotation/lighting when match is strong
+        if (match.confidence > 0.6) {
+          const freshPatch = extractPatch(curFrame, curAnchor.x, curAnchor.y, 21);
+          template = blendPatch(template, freshPatch, 0.14);
+        }
+      }
+
+      // Live visual update
+      const snapshot = updatedShape;
+      setShapes((prev) => prev.map((s) => (s.id === snapshot.id ? snapshot : s)));
+      setVideoTime(targetT);
+      redraw(targetT);
+
+      step += 1;
+      setTrackProgress(Math.min(100, Math.round((step / totalSteps) * 100)));
+    }
+
+    setIsTracking(false);
+    setTrackProgress(0);
+    if (!trackCancelRef.current) {
+      showToastMsg(UI.video.trackDoneToast[lang], 2200);
+    }
   };
 
   const handleVideoFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -569,7 +859,8 @@ export function VideoTelestrationView({
     } else {
       drawPitchBackground(ctx, 'penalty_box', out.width, out.height);
     }
-    shapes.forEach((s) => renderShape(ctx, s, out.width, out.height));
+    const evalTime = videoUrl && videoRef.current ? videoRef.current.currentTime : videoTime;
+    shapes.forEach((s) => renderShape(ctx, getShapeAtTime(s, evalTime), out.width, out.height));
 
     // Subtle brand & owner watermark
     ctx.font = 'bold 13px Inter, Cairo, sans-serif';
@@ -670,7 +961,24 @@ export function VideoTelestrationView({
 
         <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => setShowReel((v) => !v)}
+            onClick={() => {
+              setShowClipper((v) => !v);
+              setShowReel(false);
+            }}
+            className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+              showClipper
+                ? 'border-amber-400 bg-amber-500 text-slate-950'
+                : 'border-amber-500/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+            }`}
+          >
+            <Scissors className="h-4 w-4" />
+            {UI.clipper.openBtn[lang]}
+          </button>
+          <button
+            onClick={() => {
+              setShowReel((v) => !v);
+              setShowClipper(false);
+            }}
             className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
               showReel
                 ? 'border-violet-400 bg-violet-500 text-white'
@@ -696,6 +1004,23 @@ export function VideoTelestrationView({
           </button>
         </div>
       </div>
+
+      {/* Match Video Clipper Panel */}
+      {showClipper && (
+        <VideoClipperPanel
+          lang={lang}
+          videoRef={videoRef}
+          videoUrl={videoUrl}
+          videoTime={videoTime}
+          videoDuration={videoDuration}
+          events={events}
+          preRollSec={preRollSec}
+          postRollSec={postRollSec}
+          videoSyncOffsetSec={videoSyncOffsetSec}
+          onToast={showToastMsg}
+          onVideoTimeSync={setVideoTime}
+        />
+      )}
 
       {/* Highlight Reel Builder Panel */}
       {showReel && (
@@ -845,13 +1170,29 @@ export function VideoTelestrationView({
           {/* Drawing Tool Palette */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-2.5">
             <div className="flex flex-wrap items-center gap-1">
+              <button
+                onClick={() => {
+                  setInteractionMode('select');
+                  setConePoints([]);
+                }}
+                className={`flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-bold transition ${
+                  interactionMode === 'select'
+                    ? 'bg-sky-500 text-slate-950'
+                    : 'bg-slate-800/80 text-sky-300 hover:bg-slate-800 hover:text-white'
+                }`}
+              >
+                <Move className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{UI.video.moveTool[lang]}</span>
+              </button>
+              <span className="mx-0.5 h-5 w-px bg-slate-700" />
               {tools.map((t) => {
                 const Icon = t.icon;
-                const active = tool === t.id;
+                const active = interactionMode === 'draw' && tool === t.id;
                 return (
                   <button
                     key={t.id}
                     onClick={() => {
+                      setInteractionMode('draw');
                       setTool(t.id);
                       setConePoints([]);
                     }}
@@ -916,9 +1257,105 @@ export function VideoTelestrationView({
             </div>
           </div>
 
-          {tool === 'cone' && (
+          {interactionMode === 'draw' && tool === 'cone' && (
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-semibold text-emerald-200">
               {UI.video.coneHint[lang]} ({conePoints.length}/3)
+            </div>
+          )}
+
+          {/* Player / GK Motion Tracking Bar */}
+          {(videoUrl || selectedShape) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-500/30 bg-sky-950/30 px-3 py-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="flex items-center gap-1.5 text-[11px] font-bold text-sky-300">
+                  <Crosshair className="h-3.5 w-3.5" />
+                  {UI.video.trackTitle[lang]}
+                </span>
+                {selectedShape ? (
+                  <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-bold text-sky-200">
+                    {selectedShape.keyframes?.length ?? 0} {UI.video.keyframesCount[lang]}
+                  </span>
+                ) : (
+                  <span className="text-[11px] text-slate-400">
+                    {UI.video.selectShapeHint[lang]}
+                  </span>
+                )}
+              </div>
+
+              {selectedShape && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {videoUrl && (
+                    <>
+                      <label className="flex items-center gap-1 text-[10px] text-slate-300">
+                        <span>{UI.video.trackDuration[lang]}</span>
+                        <input
+                          type="number"
+                          min={0.5}
+                          max={10}
+                          step={0.5}
+                          value={trackDurationSec}
+                          disabled={isTracking}
+                          onChange={(e) =>
+                            setTrackDurationSec(Math.max(0.5, Math.min(10, Number(e.target.value) || 3)))
+                          }
+                          className="w-12 rounded border border-slate-700 bg-slate-950 px-1 py-0.5 text-center text-[11px] text-white"
+                        />
+                      </label>
+                      {isTracking ? (
+                        <button
+                          onClick={handleStopTrack}
+                          className="flex cursor-pointer items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-slate-950"
+                        >
+                          <Pause className="h-3 w-3" />
+                          {UI.video.trackingProgress[lang]} {trackProgress}%
+                        </button>
+                      ) : (
+                        <button
+                          onClick={handleAutoTrack}
+                          className="flex cursor-pointer items-center gap-1 rounded-lg bg-sky-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-sky-400"
+                        >
+                          <Crosshair className="h-3 w-3" />
+                          {UI.video.autoTrack[lang]}
+                        </button>
+                      )}
+                      <button
+                        onClick={handleAddKeyframe}
+                        disabled={isTracking}
+                        className="flex cursor-pointer items-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2 py-1 text-[10px] font-bold text-sky-200 hover:bg-sky-500/25 disabled:opacity-40"
+                      >
+                        <Plus className="h-3 w-3" />
+                        {UI.video.addKeyframe[lang]}
+                      </button>
+                      {(selectedShape.keyframes?.length ?? 0) > 0 && (
+                        <>
+                          <button
+                            onClick={handleRemoveKeyframe}
+                            disabled={isTracking}
+                            className="cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[10px] font-semibold text-slate-300 hover:bg-slate-700 disabled:opacity-40"
+                          >
+                            {UI.video.removeKeyframe[lang]}
+                          </button>
+                          <button
+                            onClick={handleClearTrack}
+                            disabled={isTracking}
+                            className="cursor-pointer rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[10px] font-semibold text-amber-300 hover:bg-amber-500/20 disabled:opacity-40"
+                          >
+                            {UI.video.clearTrack[lang]}
+                          </button>
+                        </>
+                      )}
+                    </>
+                  )}
+                  <button
+                    onClick={handleDeleteSelectedShape}
+                    disabled={isTracking}
+                    title={UI.video.deleteShape[lang]}
+                    className="cursor-pointer rounded-lg border border-rose-500/30 bg-rose-500/10 p-1 text-rose-400 hover:bg-rose-500/20 disabled:opacity-40"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -945,7 +1382,9 @@ export function VideoTelestrationView({
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
-              className="touch-none-canvas absolute inset-0 h-full w-full cursor-crosshair"
+              className={`touch-none-canvas absolute inset-0 h-full w-full ${
+                interactionMode === 'select' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
+              }`}
             />
             {!videoUrl && (
               <div className="pointer-events-none absolute top-3 left-3 rounded-lg bg-slate-950/70 px-2.5 py-1 text-[10px] font-semibold text-emerald-300 backdrop-blur">
@@ -976,19 +1415,29 @@ export function VideoTelestrationView({
                 {UI.video.stepFwd[lang]}
               </button>
 
-              <input
-                type="range"
-                min={0}
-                max={videoDuration || 1}
-                step={0.1}
-                value={videoTime}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  if (videoRef.current) videoRef.current.currentTime = val;
-                  setVideoTime(val);
-                }}
-                className="min-w-[120px] flex-1 accent-emerald-500"
-              />
+              <div className="relative flex min-w-[140px] flex-1 items-center">
+                <input
+                  type="range"
+                  min={0}
+                  max={videoDuration || 1}
+                  step={0.05}
+                  value={videoTime}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    if (videoRef.current) videoRef.current.currentTime = val;
+                    setVideoTime(val);
+                  }}
+                  className="w-full accent-emerald-500"
+                />
+                {videoDuration > 0 &&
+                  selectedShape?.keyframes?.map((kf, idx) => (
+                    <span
+                      key={idx}
+                      style={{ left: `${Math.min(100, (kf.time / videoDuration) * 100)}%` }}
+                      className="pointer-events-none absolute top-1/2 h-2.5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400 shadow"
+                    />
+                  ))}
+              </div>
 
               <span className="font-mono text-xs font-bold text-slate-200">
                 {formatTime(videoTime)} / {formatTime(videoDuration)}

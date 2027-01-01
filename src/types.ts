@@ -24,6 +24,19 @@ export interface Point {
 
 export type DrawTool = 'pen' | 'arrow' | 'dashed' | 'circle' | 'cone' | 'text';
 
+export interface ShapeKeyframe {
+  time: number; // video timestamp in seconds
+  points: Point[]; // shape points at that time (normalized 0..1)
+}
+
+export interface VideoClip {
+  id: string;
+  title: string;
+  startSec: number;
+  endSec: number;
+  createdAt: number;
+}
+
 export interface DrawShape {
   id: string;
   tool: DrawTool;
@@ -31,6 +44,7 @@ export interface DrawShape {
   width: number;
   points: Point[]; // for pen: polyline, for arrow/dashed/circle: [start, end], for cone: [ball, leftPost, rightPost], for text: [pos]
   text?: string;
+  keyframes?: ShapeKeyframe[]; // optional motion tracking keyframes
 }
 
 export interface MatchEvent {
