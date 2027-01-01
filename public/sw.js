@@ -1,5 +1,5 @@
-const CACHE_NAME = 'goolkeper-analyse-dz-v1';
-const CORE_ASSETS = ['/', '/index.html', '/manifest.json', '/favicon.svg', '/owner.jpg'];
+const CACHE_NAME = 'goolkeper-analyse-dz-v2';
+const CORE_ASSETS = ['/manifest.json', '/favicon.svg', '/owner.jpg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -22,6 +22,28 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  const isHtml =
+    event.request.mode === 'navigate' ||
+    url.pathname === '/' ||
+    url.pathname.endsWith('.html');
+
+  // Network-first for HTML so new Vercel deployments always appear immediately
+  if (isHtml) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for static assets
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)
